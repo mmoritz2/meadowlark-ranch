@@ -30995,7 +30995,9 @@ class WebGLRenderer {
 
 				material.onBuild( object, parameters, _this );
 
+				const madeVertex = parameters.vertexShader;
 				material.onBeforeCompile( parameters, _this );
+				materialProperties.vertexAsMade = parameters.vertexShader === madeVertex; // only its colours are its own: world-render-batches may bundle it
 
 				program = programCache.acquireProgram( parameters, programCacheKey );
 				programs.set( programCacheKey, program );

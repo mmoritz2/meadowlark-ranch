@@ -8,7 +8,9 @@
 // The cells stay in the scene as the owners of picking, collision, distance tiers and
 // shadows. Their visibility, row count and row versions are read again before every
 // picture, so a tier that swaps a tree for its card does so in the same frame.
-export function createWorldInstancePools({THREE:T,group,camera,renderer,views,farthest:reachOf,hidden,release}){
+// Rows far away are drawn with a simpler shape (far-shapes.mjs).
+import {createFarOwner} from './far-shapes.mjs?v=1';
+export function createWorldInstancePools({THREE:T,group,camera,renderer,views,farthest:reachOf,hidden,release,shapes=null,focal=()=>800}){
  const MAX_TRIANGLES=7000,MAX_ROWS=6000,pools=new Map(),state={pools:0,members:0,refills:0,rows:0};
  const plainCompile=T.Material.prototype.onBeforeCompile,stock=T.Object3D.prototype,wedge=views.wedge;
  const hooks=['onBeforeRender','onAfterRender'];
@@ -49,15 +51,16 @@ export function createWorldInstancePools({THREE:T,group,camera,renderer,views,fa
   mesh.name='Shared patches | '+(first.name||first.material.name||'instances');mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=first.receiveShadow;
   mesh.matrixAutoUpdate=false;mesh.raycast=()=>{};mesh.userData.collisionIgnore=true;mesh.boundingSphere=new T.Sphere(new T.Vector3(),1);mesh.count=0;
   mesh.renderView={active:false,count:0,select:(frustum,from)=>select(pool,from)};
-  group.add(mesh);state.pools++;
+  group.add(mesh);state.pools++;let rows=0;for(const e of pool.members.values())rows+=e.mesh.instanceMatrix.count;
+  pool.far=first.userData.farShape===false?null:createFarOwner(T,{group,shapes,geometry:first.geometry,material:first.material,rows,receive:first.receiveShadow,tinted:pool.color,name:first.name});pool.hadFar=false;
  }
- function close(pool){pool.mesh.removeFromParent();pool.mesh.dispose();pool.mesh=null;pool.capacity=0;state.pools--;}
+ function close(pool){pool.far?.end();pool.far=null;pool.mesh.removeFromParent();pool.mesh.dispose();pool.mesh=null;pool.capacity=0;state.pools--;}
  function select(pool,from){
   let changed=false;
   if(from!==camera){
    if(renderer.cullSelfMask&64)return; // the mirror looks the same way
    for(const e of pool.members.values())e.shown=shownNow(e.mesh);
-   fill(pool,true);pool.serial=-1;return;
+   fill(pool,true,false);pool.serial=-1;return;
   }
   views.aimOnce();
   for(const e of pool.members.values()){
@@ -70,32 +73,35 @@ export function createWorldInstancePools({THREE:T,group,camera,renderer,views,fa
     e.rows=m.count;e.version=m.instanceMatrix.version;e.world=m.worldVersion;e.colors=c?c.version:-1;measure(e);changed=true;
    }
   }
+  if(pool.far&&pool.hadFar!==pool.far.ready){pool.hadFar=pool.far.ready;changed=true;}
   if(changed||pool.serial!==wedge.serial){pool.serial=wedge.serial;fill(pool,wedge.all);}
  }
- function fill(pool,all){
-  const mesh=pool.mesh,to=mesh.instanceMatrix.array,tint=pool.color?mesh.instanceColor.array:null,{x,z,lx,lz,rx,rz}=wedge;
-  let count=0;
+ function fill(pool,all,simpler=true){
+  const mesh=pool.mesh,near=mesh.instanceMatrix.array,tint=pool.color?mesh.instanceColor.array:null,{x,y,z,lx,lz,rx,rz}=wedge;
+  const far=simpler&&pool.far?.ready?pool.far.aim(focal(),pool.capacity,4.5):null;let count=0;if(!far)pool.far?.none();
   for(const e of pool.members.values()){
    if(!e.shown||!e.record.pooled)continue;
    const m=e.mesh,from=m.instanceMatrix.array,w=m.matrixWorld.elements,still=identity(w),n=m.count,color=tint?m.instanceColor.array:null;
+   if(far)pool.far.size(e.radius);
    const margin=e.size+4.5,closest=(e.size+16)**2,farthest=(reachOf(e.size,e.radius,e.material)+3)**2;
    for(let i=0,k=0;i<n;i++,k+=16){
-    if(count>=pool.capacity)break;
     let px=from[k+12],py=from[k+13],pz=from[k+14];
     if(!still){const a=w[0]*px+w[4]*py+w[8]*pz+w[12],b=w[1]*px+w[5]*py+w[9]*pz+w[13];pz=w[2]*px+w[6]*py+w[10]*pz+w[14];px=a;py=b;}
-    if(!all){const dx=px-x,dz=pz-z,d=dx*dx+dz*dz;if(d>closest&&(dx*lx+dz*lz<-margin||dx*rx+dz*rz<-margin||d>farthest))continue;}
+    const dx=px-x,dz=pz-z,d=dx*dx+dz*dz;if(!all){if(d>closest&&(dx*lx+dz*lz<-margin||dx*rx+dz*rz<-margin||d>farthest))continue;}
     if(from[k]===0&&from[k+1]===0&&from[k+2]===0&&from[k+4]===0&&from[k+5]===0&&from[k+6]===0)continue; // retired row
-    const o=count*16;
+    let level=null;if(far){const dy=py-y,q=d+dy*dy;for(let l=0;l<far.length&&q>far[l].beyond;l++)level=far[l];}
+    if(!level&&count>=pool.capacity)break;
+    const to=level?level.to:near,o=(level?level.put:count)*16;
     if(still)for(let j=0;j<16;j++)to[o+j]=from[k+j];
     else{
      for(let c=0;c<12;c+=4){const a=from[k+c],b=from[k+c+1],q=from[k+c+2];to[o+c]=w[0]*a+w[4]*b+w[8]*q;to[o+c+1]=w[1]*a+w[5]*b+w[9]*q;to[o+c+2]=w[2]*a+w[6]*b+w[10]*q;to[o+c+3]=0;}
      to[o+12]=px;to[o+13]=py;to[o+14]=pz;to[o+15]=1;
     }
-    if(tint){const q=count*3;tint[q]=color[i*3];tint[q+1]=color[i*3+1];tint[q+2]=color[i*3+2];}
-    count++;
+    if(tint){const own=level?level.tint:tint,q=(level?level.put:count)*3;own[q]=color[i*3];own[q+1]=color[i*3+1];own[q+2]=color[i*3+2];}
+    if(level)level.put++;else count++;
    }
   }
-  mesh.count=count;state.refills++;
+  mesh.count=count;state.refills++;if(far)for(const l of far)l.send();
   if(count){
    const a=mesh.instanceMatrix;a.clearUpdateRanges();a.addUpdateRange(0,count*16);a.needsUpdate=true;
    if(tint){const b=mesh.instanceColor;b.clearUpdateRanges();b.addUpdateRange(0,count*3);b.needsUpdate=true;}
@@ -104,7 +110,7 @@ export function createWorldInstancePools({THREE:T,group,camera,renderer,views,fa
  // A cell joins its kind; the kind is drawn together from the second cell on.
  function consider(o,record){
   const key=keyOf(o);if(!key)return;
-  let pool=pools.get(key);if(!pool)pools.set(key,pool={key,mesh:null,members:new Map(),capacity:0,serial:-1,color:!!o.instanceColor,dirty:false});
+  let pool=pools.get(key);if(!pool)pools.set(key,pool={key,mesh:null,members:new Map(),capacity:0,serial:-1,color:!!o.instanceColor,dirty:false,far:null,hadFar:false});
   pool.members.set(o,{mesh:o,record,geometry:o.geometry,material:o.material,parent:o.parent,shown:false,rows:-1,version:-1,colors:-1,world:-1,moved:o.worldVersion,size:1,radius:1,churn:0});
   record.pool=pool;pool.dirty=true;
  }

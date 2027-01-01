@@ -15,7 +15,8 @@
 //  4. People and animals are culled as a whole, by a sphere that follows them, and
 //     sleep while nothing of them is large enough to be drawn.
 //  5. Fields of instances and large meshes draw only their visible part
-//     (world-render-views.mjs).
+//     (world-render-views.mjs). What is heavy and far away takes a simpler shape
+//     (far-shapes.mjs).
 //  6. Cells of the same plant are drawn together (world-instance-pools.mjs).
 //  7. Subtrees at rest are marked, so the renderer rechecks their matrices less often.
 //
@@ -32,11 +33,12 @@ import {createWorldRenderViews} from './world-render-views.mjs?v=phone-peak-1';
 import {createWorldInstancePools} from './world-instance-pools.mjs?v=world-instance-pools-2';
 import {setRenderDetail,clearRenderDetail} from './render-detail.mjs?v=render-detail-1';
 import {numbersOf} from './folded-shapes.mjs?v=phone-peak-1';
+import {createFarShapes,reachOf} from './far-shapes.mjs?v=1';
 const SELF=1,TREE=2,NOCAST=4,NOCAST_TREE=8,STILL=16,STILL_TREE=32,MIRROR=64,MIRROR_TREE=128,MOVING_TREE=256,REST=512;
 const OWN=SELF|NOCAST|STILL|MIRROR,TREES=TREE|NOCAST_TREE|STILL_TREE|MIRROR_TREE|MOVING_TREE;
 const MAPS=['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','bumpMap','alphaMap','lightMap','displacementMap'];
 
-export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=()=>'high',changingMaterials=()=>[],excluded=()=>false}){
+export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=()=>'high',changingMaterials=()=>[],excluded=()=>false,far=true}){
  const CELL=40,STILL_CYCLES=3,REST_CYCLES=3,MAX_TRIANGLES=14000,COLOR_SCALE=4;
  const hooks=['onBeforeRender','onAfterRender','onBeforeShadow','onAfterShadow','raycast','updateMatrixWorld','updateWorldMatrix','updateMatrix'];
  const group=new T.Group();group.name='World render batches';group.userData.collisionIgnore=true;group.userData.worldRenderBatches=true;
@@ -59,7 +61,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
  const plainCompile=T.Material.prototype.onBeforeCompile,plainKey=T.Material.prototype.customProgramCacheKey;
  const eye=new T.Vector3(),lastEye=new T.Vector3(1e9,0,0),sphere=new T.Sphere(),m3=new T.Matrix3();
  let focal=800,nodes=0,cursor=0,job=null,queue=[],changing=0;
- const TIERS={high:{pixel:.9,shadow:1.6,mirror:2.4},medium:{pixel:1.4,shadow:2.4,mirror:3},low:{pixel:2.6,shadow:4,mirror:4}};
+ const TIERS={high:{pixel:.9,shadow:1.6,mirror:2.4,far:1},medium:{pixel:1.4,shadow:2.4,mirror:3,far:.75},low:{pixel:2.6,shadow:4,mirror:4,far:.5}};
  let tier=TIERS.high,viewBudget=0,fog=0;
  // What the haze leaves of an object's size on screen. A dot half as clear is as
  // hard to find as one of .7 the width; never less than a third, because against the
@@ -75,8 +77,10 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   let a=plain/3,b=plain;for(let i=0;i<12;i++){const d=(a+b)/2;if(d>plain*clear(d,m))b=d;else a=d;}
   return b;
  }
- const views=createWorldRenderViews({THREE:T,camera,renderer,farthest,haze:()=>fog});
- const pools=createWorldInstancePools({THREE:T,group,camera,renderer,views,farthest,
+ // How many pixels a metre has at one metre, for the simpler shapes: lower settings take them sooner.
+ let pictures=0;const shapes=far?createFarShapes({THREE:T}):null,lens=()=>focal*tier.far*shapes.state.lens;
+ const views=createWorldRenderViews({THREE:T,camera,renderer,farthest,haze:()=>fog,group,shapes,focal:lens,picture:()=>pictures});
+ const pools=createWorldInstancePools({THREE:T,group,camera,renderer,views,farthest,shapes,focal:lens,
   hidden:o=>{o.cullState|=SELF|MIRROR;if(o.renderView)views.drop(o.renderView);},release:o=>{o.cullState&=~(SELF|MIRROR);markParents(o);}});
 
  /* ---------- what may be baked ---------- */
@@ -95,11 +99,24 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   for(const k of MAPS){const t=m[k];if(t)s+='|'+t.id+','+t.version+','+t.repeat.x+','+t.repeat.y+','+t.offset.x+','+t.offset.y;}
   return s;
  }
+ // A material with a shader text of its own may be bundled when that text leaves the corners alone (the renderer notes it
+ // when it compiles). Two of them look the same when everything about them is the same, and the numbers of their own text
+ // are shared; userData.sameLook says it in words where each material has its own.
+ const marks=new WeakMap();let marked=0;const mark=x=>{let n=marks.get(x);if(!n)marks.set(x,n=++marked);return n;};
+ const usual=new Set();for(const k of ['basic','lambert','phong','standard','physical'])for(const u in T.ShaderLib?.[k]?.uniforms||{})usual.add(u);
+ const ownText=m=>m.onBeforeCompile!==plainCompile||m.customProgramCacheKey!==plainKey;
+ const plainCorners=m=>renderer.properties?.get(m)?.vertexAsMade===true;
+ function looks(m){
+  const uniforms=renderer.properties.get(m).uniforms||{},same=m.userData.sameLook||{};let own='';
+  for(const k in uniforms)if(!usual.has(k))own+=k+(same[k]!==undefined?'='+same[k]:'#'+mark(uniforms[k]))+';';
+  let s=signature(m);s=s.slice(s.indexOf('|'));for(const k of MAPS){const t=m[k];if(t)s=s.replace('|'+t.id+',','|'+texKey(t)+','+t.rotation+',');}
+  return [m.type,m.customProgramCacheKey(),own,s,m.flatShading,m.fog,m.toneMapped,m.dithering,m.polygonOffset?m.polygonOffsetFactor+','+m.polygonOffsetUnits:0,m.shadowSide,m.alphaToCoverage,m.bumpMap?m.bumpScale:0,m.aoMap?m.aoMapIntensity:0,m.envMap?.uuid,JSON.stringify(m.defines)].join('|');
+ }
  function describe(o){
   const m=o.material,g=o.geometry;
   if(!m||Array.isArray(m)||!m.visible||m.transparent||m.wireframe||m.stencilWrite||m.clippingPlanes?.length||!m.depthTest||!m.depthWrite||m.transmission>0)return null;
   if(!(m.isMeshStandardMaterial||m.isMeshBasicMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial))return null;
-  if(m.onBeforeCompile!==plainCompile||m.customProgramCacheKey!==plainKey)return null;
+  const own=ownText(m);if(own&&!plainCorners(m))return null;
   // Vertices that are rewritten at run time (reins, ropes) and meshes that opted
   // out of culling have bounds nobody can trust.
   if(!o.frustumCulled||g.attributes.position?.usage!==T.StaticDrawUsage&&g.attributes.position?.usage!==undefined)return null;
@@ -116,7 +133,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   const colors=m.vertexColors?g.attributes.color:null;
   if(m.vertexColors&&!colors)return null;
   const c=m.color,scale=m.normalScale;
-  const bakes=!live.has(m)&&!m.isMeshPhysicalMaterial&&!m.isMeshPhongMaterial&&(!c||Math.max(c.r,c.g,c.b)<=COLOR_SCALE)&&(!colors||colors.itemSize===3)
+  const bakes=!own&&!live.has(m)&&!m.isMeshPhysicalMaterial&&!m.isMeshPhongMaterial&&(!c||Math.max(c.r,c.g,c.b)<=COLOR_SCALE)&&(!colors||colors.itemSize===3)
    &&!(m.envMapIntensity>3.9)&&(!scale||scale.x===scale.y&&scale.x>=0&&scale.x<3.9);
   const transform=baseTransform(m);
   if(bakes&&transform){
@@ -125,7 +142,8 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
     key:['b',m.type,m.side,m.alphaTest,m.flatShading,e,m.fog,m.toneMapped,m.dithering,m.polygonOffset?m.polygonOffsetFactor+','+m.polygonOffsetUnits:0,m.shadowSide,m.alphaToCoverage,m.bumpMap?m.bumpScale:0,m.aoMap?m.aoMapIntensity:0,m.envMap?.uuid,o.receiveShadow,...MAPS.map(k=>texKey(m[k]))].join('|')};
   }
   if(colors&&colors.itemSize!==3)return null;
-  return {bakes:false,material:m,transform:null,triangles,key:'s|'+m.uuid+'|'+o.receiveShadow+'|'+!!n+!!u+!!colors};
+  const shared=own&&!live.has(m);
+  return {bakes:false,shared,material:m,transform:null,triangles,key:'s|'+(shared?looks(m):m.uuid)+'|'+o.receiveShadow+'|'+!!n+!!u+!!colors};
  }
 
  /* ---------- baking ---------- */
@@ -183,7 +201,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   for(const e of list){
    const g=e.mesh.geometry,p=g.attributes.position,n=g.attributes.normal,t=g.attributes.uv,c=g.attributes.color,w=e.mesh.matrixWorld.elements,mat=e.mesh.material;
    if(!cluster||cluster.cell!==e.cell||cluster.cast!==e.cast){
-    cluster={cell:e.cell,cast:e.cast,center:new T.Vector3(),radius:-1,sphere:new T.Sphere(e.center.clone(),e.radius),entries:[],start:put,count:0,dead:0,max:e.radius,min:e.radius};clusters.push(cluster);
+    cluster={cell:e.cell,cast:e.cast,center:new T.Vector3(),radius:-1,sphere:new T.Sphere(e.center.clone(),e.radius),entries:[],start:put,count:0,dead:0,first:Infinity,max:e.radius,min:e.radius};clusters.push(cluster);
    }else{sphere.center.copy(e.center);sphere.radius=e.radius;cluster.sphere.union(sphere);}
    cluster.min=e.radius;
    m3.getNormalMatrix(e.mesh.matrixWorld);const q=m3.elements,count0=p.count;
@@ -199,7 +217,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
    }else if(colored){const own=plain(c,3);for(let i=0;i<count0;i++)for(let k=0;k<3;k++)color[(at+i)*3+k]=own.list[i*own.step+k];}
    const start=put;
    if(g.index){const a=numbersOf(g.index);for(let i=0;i<a.length;i++)index[put++]=at+a[i];}else for(let i=0;i<count0;i++)index[put++]=at+i;
-   cluster.entries.push({e,start,count:put-start,radius:e.radius});cluster.count=put-cluster.start;
+   cluster.entries.push({e,start,count:put-start,radius:e.radius,at,levels:null,level:-1});cluster.count=put-cluster.start;
    e.stamp=e.mesh.worldVersion;at+=count0;since+=count0;
    if(since>12000){since=0;yield;}
   }
@@ -212,7 +230,29 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   add(null,index,1,false);geometry.index.countedInBytes=true; // `bytes`
   const whole=clusters[0].sphere.clone();for(const c of clusters)whole.union(c.sphere);
   geometry.boundingSphere=whole;geometry.boundingBox=whole.getBoundingBox(new T.Box3());
-  return {geometry,clusters,list,bytes:index.BYTES_PER_ELEMENT,triangles:count/3,verts};
+  // What is heavy gets its simpler shapes later; a leaf picture keeps its leaves.
+  const wait=new Set();if(shapes&&!(cls.source.alphaTest>0))for(const e of list){const r=shapes.of(e.mesh.geometry,e.material,1);if(r&&!r.leaf)wait.add(r);}
+  return {geometry,clusters,list,bytes:index.BYTES_PER_ELEMENT,triangles:count/3,verts,count,wait:wait.size?wait:null};
+ }
+ // The simpler shapes of a bundle use its own corners: only the list of corners grows.
+ function*lengthen(cls){
+  const built=cls.built;if(!built)return null;let more=0,since=0;
+  for(const c of built.clusters)for(const row of c.entries){const r=row.e.dead?null:shapes.of(row.e.geometry,row.e.material,0);if(r&&!r.leaf&&r.levels.length)for(const l of r.levels)more+=l.geometry.index.count;}
+  if(!more)return null;
+  const index=built.bytes===4?new Uint32Array(built.count+more):new Uint16Array(built.count+more);let put=built.count;
+  for(const c of built.clusters){c.first=Infinity;for(const row of c.entries){
+   const e=row.e,g=e.geometry,at=row.at;if(g.index){const a=numbersOf(g.index);for(let i=0;i<row.count;i++)index[row.start+i]=at+a[i];}else for(let i=0;i<row.count;i++)index[row.start+i]=at+i;since+=row.count;
+   const r=e.dead?null:shapes.of(g,e.material,0);
+   if(r&&!r.leaf&&r.levels.length){const levels=[];for(const l of r.levels){const a=numbersOf(l.geometry.index),start=put;for(let i=0;i<a.length;i++)index[put++]=at+a[i];levels.push({start,count:a.length,from:reachOf(row.radius,l,1)});}row.next=levels;c.first=Math.min(c.first,levels[0].from);}
+   if(since>60000){since=0;yield;}
+  }}
+  return {index,put};
+ }
+ function longer(cls,built,made){
+  const old=built.geometry;if(!made||cls.built!==built||!cls.meshes[0])return;
+  const g=new T.BufferGeometry();g.attributes=old.attributes;g.boundingSphere=old.boundingSphere;g.boundingBox=old.boundingBox;const a=new T.BufferAttribute(made.index,1);a.countedInBytes=true;a.onUpload(function(){this.array=null;});g.setIndex(a);
+  cls.meshes[0].geometry=built.geometry=g;for(const c of built.clusters)for(const row of c.entries)if(row.next){row.levels=row.next;row.next=null;}
+  old.attributes={};old.dispose();state.longer=(state.longer||0)+1;
  }
  function ranges(built){
   const passes=[0,1].map(()=>({starts:new Int32Array(64),counts:new Int32Array(64),count:0}));
@@ -228,8 +268,14 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
     if(pass&&!c.cast||c.dead===c.entries.length)continue;
     const s=c.sphere,distance=Math.max(.1,Math.hypot(s.center.x-eye.x,s.center.y-eye.y,s.center.z-eye.z)-s.radius),least=distance*perMetre;
     if(c.max<least||!frustum.intersectsSphere(s))continue;
-    if(!c.dead&&c.min>=least){push(out,c.start,c.count,bytes);continue;}
-    for(const e of c.entries){if(e.radius<least)break;if(!e.e.dead)push(out,e.start,e.count,bytes);}
+    // Far away some of it takes a simpler shape (not in the shadow maps).
+    const lengths=!pass&&c.first<Infinity&&distance+2*s.radius>c.first*lens();
+    if(!lengths&&!c.dead&&c.min>=least){push(out,c.start,c.count,bytes);continue;}
+    for(const e of c.entries){
+     if(e.radius<least)break;if(e.e.dead)continue;let from=e;
+     if(lengths&&e.levels){const p=e.e.center,away=Math.max(0,Math.hypot(p.x-eye.x,p.y-eye.y,p.z-eye.z)-e.radius*.5),f=lens();let level=-1;for(let l=0;l<e.levels.length&&away>e.levels[l].from*f*(l<=e.level?.93:1);l++)level=l;e.level=level;if(level>=0)from=e.levels[level];}
+     push(out,from.start,from.count,bytes);
+    }
    }
    return out.count>0;
   }};
@@ -271,7 +317,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
  }
  function enlist(o,record,found){
   let cls=classes.get(found.key);
-  if(!cls){cls={key:found.key,bakes:found.bakes,source:found.material,receive:o.receiveShadow,members:new Set(),meshes:[],built:null,queued:false,settled:false,waited:0,size:-1,material:null};classes.set(found.key,cls);}
+  if(!cls){cls={key:found.key,bakes:found.bakes,shared:!!found.shared,source:found.material,receive:o.receiveShadow,members:new Set(),meshes:[],built:null,queued:false,settled:false,waited:0,size:-1,material:null};classes.set(found.key,cls);}
   const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();
   sphere.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
   if(!(sphere.radius>=0)||!Number.isFinite(sphere.center.x+sphere.radius)||o.matrixWorld.determinant()<=0){record.never=true;return;}
@@ -360,7 +406,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   if(visible&&!r.moves&&!o.renderView&&!r.entry&&!r.pooled&&r.viewed!==o.geometry&&viewBudget>0){
    // Rows may stream with the rider, so instances need not be still; a mesh must.
    if(o.isInstancedMesh){if(o.count){r.viewed=o.geometry;if(views.considerInstances(o))viewBudget--;}}
-   else if(o.isMesh&&o.constructor===T.Mesh&&r.still>=STILL_CYCLES){r.viewed=o.geometry;if(views.considerCells(o))viewBudget-=4;}
+   else if(o.isMesh&&o.constructor===T.Mesh&&r.still>=STILL_CYCLES){r.viewed=o.geometry;if(views.considerCells(o))viewBudget-=4;else if(views.considerSingle(o))viewBudget--;}
   }
   if(o.isSkinnedMesh&&visible&&r.actor){r.actor.looked=state.cycle;if(!(bits&SELF))r.actor.drawn=state.cycle;}
   const before=o.cullState&OWN;
@@ -497,7 +543,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
    signatures.delete(m);
    // A material that changes at run time (a window lit at dusk) keeps its identity.
    live.add(m);
-   for(const cls of classes.values())if(cls.bakes)for(const e of cls.members)if(e.material===m){eject(e);if(e.mesh.renderRecord)e.mesh.renderRecord.strikes=0;}
+   for(const cls of classes.values())if(cls.bakes||cls.shared)for(const e of cls.members)if(e.material===m){eject(e);if(e.mesh.renderRecord)e.mesh.renderRecord.strikes=0;}
   }
   near.length=0;
   for(const cls of classes.values())for(const e of cls.members){
@@ -505,6 +551,8 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
    if(!inScene(e.mesh)){eject(e);continue;}
    if(e.baked&&e.center.distanceToSquared(eye)<(e.radius+24)**2)near.push(e);
   }
+  // The simpler shapes of a bundle are all made: put them in.
+  if(!job)for(const cls of classes.values()){const b=cls.built;if(!b?.wait||cls.queued)continue;let all=true;for(const r of b.wait)if(!r.ready){all=false;break;}if(all){b.wait=null;job={cls,far:b,run:lengthen(cls)};break;}}
   // Rebuild a class once enough of it has gone.
   for(const cls of classes.values())if(!cls.queued&&cls.built){let dead=0;for(const c of cls.built.clusters)dead+=c.dead;if(dead>40&&dead>cls.built.list.length*.3){cls.queued=true;queue.push(cls);}}
  }
@@ -519,7 +567,7 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
     const cls=queue.splice(i,1)[0];cls.queued=cls.settled=false;cls.waited=0;cls.size=-1;job={cls,run:bake(cls)};
    }
    const step=job.run.next();
-   if(step.done){const cls=job.cls;job=null;commit(cls,step.value);}
+   if(step.done){const {cls,far}=job;job=null;if(far)longer(cls,far,step.value);else commit(cls,step.value);}
   }
   return !job&&!queue.length;
  }
@@ -536,7 +584,9 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   else walk(covered?4000:700);
   if(cycle!==state.cycle)for(const c of queue){c.waited++;c.settled=c.size===c.members.size||c.waited>8;c.size=c.members.size;}
   for(const e of near)if(!e.dead&&!valid(e))eject(e);
-  pools.check();
+  pools.check();pictures++;
+  // The simpler shapes come after the start, a little in every picture.
+  if(shapes&&!covered&&state.cycle>4)shapes.work(1.2);
   follow();T.Object3D.restFrame=T.Object3D.restFrame%1e9+1;
   build(milliseconds);
   state.classes=classes.size;state.building=queue.length+(job?1:0);
@@ -558,5 +608,5 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
   state.shadow.dirty=true;
  }
  function inspect(){let triangles=0,verts=0,meshes=0;for(const c of classes.values())if(c.built){triangles+=c.built.triangles;verts+=c.built.verts;meshes++;}return {...state,shadow:state.shadow.renders,meshes,triangles,verts,near:near.length,actors:actors.size,views:{...views.state},pools:{...pools.state}};}
- return {state,group,update,flush,setEnabled,restore,inspect,classes};
+ return {state,group,update,flush,setEnabled,restore,inspect,classes,far:shapes?.state||null};
 }

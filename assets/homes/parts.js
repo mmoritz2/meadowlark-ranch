@@ -15,7 +15,7 @@ export function createParts({G}){
  const dye=(m,gain,own,deep=1)=>{const lift=new T.Vector3(gain,own,deep);m.onBeforeCompile=s=>{s.uniforms.homeLift={value:lift};s.fragmentShader='uniform vec3 homeLift;\n'+s.fragmentShader.replace('#include <map_fragment>',`#ifdef USE_MAP
  vec3 homeTexel=min(texture2D(map,vMapUv).rgb*homeLift.x,vec3(1.9));
  diffuseColor.rgb*=max(vec3(.05),1.0+(mix(vec3(dot(homeTexel,vec3(.34,.52,.14))),homeTexel,homeLift.y)-1.0)*homeLift.z);
-#endif`);};m.customProgramCacheKey=()=>'homes-dye-1';return m;};
+#endif`);};m.customProgramCacheKey=()=>'homes-dye-1';m.userData.sameLook={homeLift:[gain,own,deep].join()};return m;};
  const surface=(name,color,{map,nor,arm,k=1,gain=1,own=0,rough=.95,metal=0,bump=.8,deep=1,tiles=false}={})=>{
   const m=new T.MeshStandardMaterial({name:'Homes | '+name,color,roughness:rough,metalness:metal,vertexColors:tiles});
   if(map)m.map=pic(map,true);if(nor){m.normalMap=pic(nor);m.normalScale=new T.Vector2(bump,bump);}if(arm){m.roughnessMap=pic(arm);m.aoMap=m.roughnessMap;m.aoMapIntensity=.5;}
