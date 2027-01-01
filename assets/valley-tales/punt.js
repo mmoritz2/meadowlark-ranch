@@ -46,11 +46,11 @@ export async function createPunt(G,S,store){
   if(look==='roof'){const q=posts.at(0,0);D0=S.cl(Math.hypot(hookAt().x-q[0],hook.z-q[1]),3.1,6);pegs=0;}else if(s_==='rope')store.advance('punt','rope');}};
  const off=(why='')=>{if(!on)return;on=false;if(why){slipIn=2.6;tied++;noted=0;say(N,why,2.4);}};
  /* a horse that pulls goes slowly, whatever is asked of it */
- G.on('ride',r=>{if(!on||S.busy)return;r.noJump=true;const asks=r.target||0;hookAt();if(look==='roof'){const q=posts.at(0,0),d=Math.hypot(hook.x-q[0],hook.z-q[1]);hurry=0;r.target=S.cl(asks,-1,pegs||raise>.985?.55:1.0);if(d>D()-.02&&asks>0&&outward(q))r.target=0;return;}
-  ringAt();const slack=ROPE-Math.hypot(hook.x-ring.x,hook.z-ring.z);hurry=asks>11&&slack<.5?hurry+1/60:0;r.target=Math.min(asks,(pulled<.9?.62:1.45)+Math.max(0,slack)*1.5);});
+ G.on('ride',r=>{if(!on||S.busy)return;r.noJump=true;const asks=r.target||0;hookAt();if(look==='roof'){const q=posts.at(0,0),d=Math.hypot(hook.x-q[0],hook.z-q[1]);hurry=0;r.gait='walk';r.target=S.cl(asks,-1,pegs||raise>.985?.55:1.0);if(d>D()-.02&&asks>0&&outward(q))r.target=0;return;}
+  ringAt();const slack=ROPE-Math.hypot(hook.x-ring.x,hook.z-ring.z);hurry=asks>11&&slack<.5?hurry+1/60:0;r.target=Math.min(asks,(pulled<.9?.62:1.45)+Math.max(0,slack)*1.5);if(r.target<2.6)r.gait='walk';});
  /* whoever pulls wants to see what comes out of the water behind the horse */
- const calm=!!G.save.fresh()?.a11y?.motion||matchMedia('(prefers-reduced-motion: reduce)').matches;let back=0,stirs=0,mine=true;
- function watch(dt){const O=W.camOrbit;if(!O||calm)return;if(O.dragging)mine=false;if(!on)mine=true;stirs=on&&Math.abs(P.speed||0)>.08&&(look==='roof'?raise>.02:pulled>.1)?1.6:Math.max(0,stirs-dt);const want=on&&mine&&!S.busy&&(stirs>0||look==='roof'&&raise>.9)?-2.5:0;if(!want&&back>-.03){back=0;return;}back+=(want-back)*(1-Math.exp(-dt*(want?1.3:2.4)));if(mine&&!S.busy)O.yaw=back;}
+ const calm=!!G.save.fresh()?.a11y?.motion||matchMedia('(prefers-reduced-motion: reduce)').matches;let back=0,zoom=1,stirs=0,mine=true;
+ function watch(dt){const O=G.followCam?.state;if(!O||calm)return;if(O.drag)mine=false;if(!on)mine=true;stirs=on&&Math.abs(P.speed||0)>.08&&(look==='roof'?raise>.02:pulled>.1)?1.6:Math.max(0,stirs-dt);const want=on&&mine&&!S.busy&&(stirs>0||look==='roof'&&raise>.9)?-2.15:0;if(!back)zoom=O.zoom||1;if(!want&&back>-.03){if(back){O.yaw=back=0;O.zoom=zoom;}return;}back+=(want-back)*(1-Math.exp(-dt*(want?1.3:2.4)));if(mine&&!S.busy){O.yaw=back;O.zoom=zoom*(1-.13*back);}}
  const outward=q=>Math.sin(P.heading)*(P.pos.x-q[0])+Math.cos(P.heading)*(P.pos.z-q[1])>0;
  const pin=(x,z,d,most)=>{const k=most/d,dx=hook.x-x,dz=hook.z-z;P.pos.x+=dx*(k-1);P.pos.z+=dz*(k-1);};
  function pulls(dt){

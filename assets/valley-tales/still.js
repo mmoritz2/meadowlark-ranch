@@ -142,7 +142,7 @@ export async function createStill(G,S,store){
   if(mode==='run'){if(S.busy){speed=10.5;u=Math.min(LONG,u+speed*dt);lay();}else runs(dt);}else if(mode==='walk')walks(dt);else if(mode==='arm')works(dt);else if(mode==='rest')speed=0;
   if(mode!=='run'){felt.yaw*=Math.exp(-dt*3);}felt.ears+=(((mode==='arm'&&!pull())||sideBy>0?.16:0)-felt.ears)*(1-Math.exp(-dt*3));
   if(on&&!S.busy)guide(dt);
-  const may=whole&&mayPull();thing(may,arm);if(may){const [x,z]=beside(pump.turn+Math.PI);arm.x=x;arm.z=z;if(s==='done'&&solo&&dist(x,z)<4.5){solo=false;day=9;}}if(on){leave.x=P.pos.x;leave.z=P.pos.z;}
+  const may=whole&&mayPull();thing(may,arm);if(may){const [x,z]=beside(pump.turn+Math.PI);arm.x=x;arm.z=z;if(s==='done'&&solo&&dist(x,z)<3.2){solo=false;day=9;}}if(on){leave.x=P.pos.x;leave.z=P.pos.z;}
   draw(dt);if(d<230)pump.tick(dt,mode==='arm'?speed:0);
  }
  show();

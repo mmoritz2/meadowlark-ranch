@@ -14218,7 +14218,7 @@ function tickWorld(stepSeconds){
  if(player.boostT>0){player.boostT-=dt;target*=1.22;}
  if(nativeCap?.native){
   if(player.flying&&!nativeCap.canFly){setFlying(false);player.y=0;player.vy=0;}
-  const ridingMode=nativeCap.paced&&player.blown&&requestedMode==='gallopLeft'?'canterLeft':requestedMode;
+  const ridingMode=nativeCap.paced&&RIDE.gait&&nativeCap.gaitSpeeds[RIDE.gait]?RIDE.gait:nativeCap.paced&&player.blown&&requestedMode==='gallopLeft'?'canterLeft':requestedMode;   // RIDE.gait: a package that holds the horse back names the step it goes in
   const gaitCap=nativeCap.gaitMaxSpeeds[ridingMode]??nativeCap.maxSpeedMps;
   const max=player.flying&&nativeCap.canFly?nativeCap.flightMaxSpeedMps:gaitCap;
   target=THREE.MathUtils.clamp(target,player.flying?-3:-1.3,max);

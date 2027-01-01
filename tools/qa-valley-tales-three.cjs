@@ -2,14 +2,14 @@
    from the question to the page, with real keys (QA_SIZE=desktop, the default) or real taps on a phone of 844x390
    (QA_SIZE=phone). After every step the page is loaded again, and the tale must stand where it stood.
    QA_PORT or QA_URL, QA_OUT, QA_FROM=still or punt plays only the rest, QA_ONLY=bell only one, QA_STEP=pump or lift begins there,
-   QA_FILM=1 takes a picture every second of a scene. */
+   QA_FILM=1 takes a picture every second of a scene, QA_CLEAN=1 wide ones without any words on them. */
 const QA=require('./qa-platform.cjs'),fs=require('node:fs'),assert=require('node:assert/strict');
-const phone=process.env.QA_SIZE==='phone',winter=process.env.QA_FEAST==='winter',out=process.env.QA_OUT||'/private/tmp/meadowlark-valley-tales-three-'+(phone?'phone':'desktop'),ADDRESS=QA.BASE+'/ranch3d.html?qa&emoji=0&adopt=bay-sporthorse&feast='+(winter?'winter':'off&season=sun')+(phone?'&small':'');
+const phone=process.env.QA_SIZE==='phone',clean=!!process.env.QA_CLEAN,winter=process.env.QA_FEAST==='winter',out=process.env.QA_OUT||'/private/tmp/meadowlark-valley-tales-three-'+(phone?'phone':'desktop'),ADDRESS=QA.BASE+'/ranch3d.html?qa&emoji=0&adopt=bay-sporthorse&feast='+(winter?'winter':'off&season=sun')+(phone?'&small':'');
 fs.mkdirSync(out,{recursive:true});const report={size:phone?'844x390 touch':'1280x800 keys',checks:[],errors:[]};
 const save=()=>fs.writeFileSync(out+'/report.json',JSON.stringify(report,null,1));
 const ok=(v,label,detail)=>{assert.ok(v,label+(detail===undefined?'':' '+JSON.stringify(detail)));report.checks.push(label);console.log('PASS '+label);};
 let page,browser;const guard=setTimeout(()=>{console.log('TIMEOUT');save();browser?.close().finally(()=>process.exit(3));},+(process.env.QA_LIMIT||1400)*1000);
-async function shot(name){await page.evaluate(()=>{for(let i=0;i<3;i++)advanceTime(40);});await page.screenshot({path:out+'/'+name+'.jpg',type:'jpeg',quality:86});}
+async function shot(name){await page.evaluate(()=>{for(let i=0;i<3;i++)advanceTime(40);});if(clean&&!await page.$('#qaClean'))await page.addStyleTag({content:'body>*{visibility:hidden!important}body>canvas,body>:has(canvas.webgl),canvas[data-engine]{visibility:visible!important}'}).then(h=>h.evaluate(e=>e.id='qaClean'));await page.screenshot({path:out+'/'+name+'.jpg',type:'jpeg',quality:clean?95:86});if(clean)await page.evaluate(()=>document.getElementById('qaClean')?.remove());}
 async function ready(){
  await page.waitForFunction(()=>{const G=window.__features,R=G?.horse?.RIG?.();return G?.valleyTales&&!document.getElementById('load')&&R?.ready&&!R.loadingBreed;},null,{timeout:480000});
  await page.evaluate(()=>{const G=__features;try{G.wardrobe?.closeChar?.();}catch(e){}for(const i of ['seChar','wrCard'])document.getElementById(i)?.classList.remove('on');document.body.classList.remove('se-screen-open');G.hidePanels();G.seFrame?.settle?.();G.dialogue?.settle?.();
@@ -44,7 +44,7 @@ async function again(t,s0){
 }
 (async()=>{
  browser=await QA.chromium.launch({headless:true,args:[QA.ANGLE,'--ignore-gpu-blocklist','--mute-audio']});
- const ctx=await browser.newContext({...(phone?{viewport:{width:844,height:390},deviceScaleFactor:2,hasTouch:true,isMobile:true}:{viewport:{width:1280,height:800}}),serviceWorkers:'block'});page=await ctx.newPage();
+ const ctx=await browser.newContext({...(phone?{viewport:{width:844,height:390},deviceScaleFactor:2,hasTouch:true,isMobile:true}:{viewport:clean?{width:1680,height:945}:{width:1280,height:800}}),serviceWorkers:'block'});page=await ctx.newPage();
  page.on('pageerror',e=>{report.errors.push(e.message);console.log('ERROR '+e.message);});page.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource|ERR_/.test(m.text())){report.errors.push(m.text().slice(0,300));console.log('CONSOLE '+m.text().slice(0,200));}});
  await page.goto(ADDRESS,{waitUntil:'domcontentloaded',timeout:120000});await ready();await step(100,6);
  ok(await page.evaluate(()=>{const V=__features.valleyTales;return !V.may('bell')&&V.may('still')&&V.may('punt');}),'only behind a closed road nobody asks');

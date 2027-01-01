@@ -717,7 +717,10 @@ export function install(G){
      make one work — out as the eye comes into its own plane, where a flat sheet would otherwise
      collapse its whole gradient into one bright row of pixels, and out with distance, because a
      sheet far off can never read correctly and the fog should carry the distance instead. */
+  /* A level sheet meets rising ground in a hard line. It belongs to the water, so it thins out with the way from the pools. */
+  const mistPools=POOLS.slice(0,8).map(p=>new THREE.Vector3(p.x,p.z,p.r));while(mistPools.length<8)mistPools.push(mistPools[0]);
   mistMat.onBeforeCompile=sh=>{
+   sh.uniforms.qMistPools={value:mistPools};
    sh.vertexShader='varying vec3 vQMistW;varying vec2 vQMistUV;\n'+sh.vertexShader.replace('#include <project_vertex>',
 `#include <project_vertex>
 vQMistUV=uv;
@@ -726,14 +729,16 @@ vQMistUV=uv;
 #else
  vQMistW=(modelMatrix*vec4(transformed,1.0)).xyz;
 #endif`);
-   sh.fragmentShader='varying vec3 vQMistW;varying vec2 vQMistUV;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',
+   sh.fragmentShader='varying vec3 vQMistW;varying vec2 vQMistUV;uniform vec3 qMistPools[8];\n'+sh.fragmentShader.replace('#include <opaque_fragment>',
 `#include <opaque_fragment>
  gl_FragColor.a*=smoothstep(0.0,.20,vQMistUV.x)*smoothstep(0.0,.20,vQMistUV.y)*smoothstep(0.0,.20,1.0-vQMistUV.x)*smoothstep(0.0,.20,1.0-vQMistUV.y);
+ float qmShore=99.0;for(int i=0;i<8;i++)qmShore=min(qmShore,distance(vQMistW.xz,qMistPools[i].xy)-qMistPools[i].z);
+ gl_FragColor.a*=1.0-smoothstep(-2.2,1.5,qmShore);
  vec3 qmV=vQMistW-cameraPosition;
  gl_FragColor.a*=smoothstep(0.04,0.40,abs(normalize(qmV).y));
  gl_FragColor.a*=1.0-smoothstep(46.0,96.0,length(qmV));`);
   };
-  mistMat.customProgramCacheKey=()=>'quarters-meremist-v3';
+  mistMat.customProgramCacheKey=()=>'quarters-meremist-v4';
   const G_MIST=G_PLANE.clone(); G_MIST.rotateX(-Math.PI/2);   // lying on the water, not standing in it
   const mistItems=[];
   for(let i=0;i<6;i++){const p=POOLS[i%POOLS.length];mistItems.push({x:p.x+rr(-6,6),y:p.y+0.55,z:p.z+rr(-6,6),sx:rr(15,24),sy:1,sz:rr(15,24),ry:rr(0,6.28)});}

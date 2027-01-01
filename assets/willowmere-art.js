@@ -1,5 +1,6 @@
 import {mergeGeometries} from './vendor/three/examples/jsm/utils/BufferGeometryUtils.js';
 import {recordSolidPart} from './solid-collisions.js?v=solid-world-1';
+import {landing} from './valley-tales/places3.mjs?v=1';
 import {buildWillowmereLandscape} from './willowmere-landscape.js?v=willowmere-settlement-1';
 
 export function buildWillowmereArt(G,sites){
@@ -116,13 +117,13 @@ export function buildWillowmereArt(G,sites){
  const deckBounds={minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity};for(const d of decks){const r=Math.hypot(d.width,d.length)/2;deckBounds.minX=Math.min(deckBounds.minX,d.x-r);deckBounds.maxX=Math.max(deckBounds.maxX,d.x+r);deckBounds.minZ=Math.min(deckBounds.minZ,d.z-r);deckBounds.maxZ=Math.max(deckBounds.maxZ,d.z+r);}
  const deckAt=(x,z,pad=0)=>x<deckBounds.minX-pad||x>deckBounds.maxX+pad||z<deckBounds.minZ-pad||z>deckBounds.maxZ+pad?-Infinity:sample(x,z,pad);
  W.groundSurfaces.push((x,z)=>deckAt(x,z));
- const excludesPlants=(x,z)=>Number.isFinite(deckAt(x,z,.2))||landscape.shore(x,z)<2.1;
+ const excludesPlants=(x,z)=>Number.isFinite(deckAt(x,z,.2))||landscape.shore(x,z)<2.1||landing(x,z);
  const m=new T.Matrix4(),v=new T.Vector3(),zero=new T.Matrix4().makeScale(0,0,0);
  for(const kind of['scrub','brack','reed','tuft','petal']){
   const bank=G.floraPkg?.bank[kind];if(!bank)continue;for(let i=0;i<bank.n;i++){bank.im.getMatrixAt(i,m);v.setFromMatrixPosition(m);if(excludesPlants(v.x,v.z)){bank.im.setMatrixAt(i,zero);stats.clearedCover++;}}bank.im.instanceMatrix.needsUpdate=true;
  }
  if(W.seedGrass){for(let i=0;i<W.seedGrass.count;i++){W.seedGrass.getMatrixAt(i,m);v.setFromMatrixPosition(m);if(excludesPlants(v.x,v.z)){W.seedGrass.setMatrixAt(i,zero);stats.clearedCover++;}}W.seedGrass.instanceMatrix.needsUpdate=true;}
- const reed=sites.reeds;if(reed){for(let i=0;i<reed.count;i++){reed.getMatrixAt(i,m);v.setFromMatrixPosition(m);if(Number.isFinite(deckAt(v.x,v.z,.35))||landscape.shore(v.x,v.z)<-.55){reed.setMatrixAt(i,zero);stats.clearedCover++;}else{m.elements[13]=W.terrainH(v.x,v.z)-.04;reed.setMatrixAt(i,m);}}reed.instanceMatrix.needsUpdate=true;}
+ const reed=sites.reeds;if(reed){for(let i=0;i<reed.count;i++){reed.getMatrixAt(i,m);v.setFromMatrixPosition(m);if(Number.isFinite(deckAt(v.x,v.z,.35))||landscape.shore(v.x,v.z)<-.55||landing(v.x,v.z)){reed.setMatrixAt(i,zero);stats.clearedCover++;}else{m.elements[13]=W.terrainH(v.x,v.z)-.04;reed.setMatrixAt(i,m);}}reed.instanceMatrix.needsUpdate=true;}
  // Keep residents on their actual porch floor after the water and walkways change.
  const npcPlacements=[[1,-1.15],[0,1.85],[0,-1.85]];
  sites.npcs.forEach((entry,i)=>{const[hidx,u]=npcPlacements[i],h=houses[hidx],v=h.depth/2+1.15,c=Math.cos(h.yaw),s=Math.sin(h.yaw),x=h.x+u*c+v*s,z=h.z-u*s+v*c;

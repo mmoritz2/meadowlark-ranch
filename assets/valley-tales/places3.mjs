@@ -13,6 +13,9 @@ export const REACH=F({wait:F([-66,289.5,1.45]),
 /* ---- it floats, it sinks ---- */
 export const MERE=F({pool:F([301.7,302.1]),punt:F([302,299.25]),shore:F([299.6,292.5])});
 
+/** The landing place of the marsh: a trodden strip from the water up to where the punt is pulled. Nothing tall grows on it. */
+export function landing(x,z){const [ax,az]=MERE.shore,[bx,bz]=MERE.punt,dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz),u=dx/L,v=dz/L,k=Math.max(-1.6,Math.min(L-2.4,(x-ax)*u+(z-az)*v)),px=x-ax-u*k,pz=z-az-v*k,a=Math.atan2(pz,px);return Math.hypot(px,pz)<3.1+.34*Math.sin(a*3+x*.7)+.22*Math.cos(a*5-z*.9);}
+
 /** Ground that trees and loose rocks keep off (make-room.mjs); `bare` ground keeps the bushes off as well. */
 export const TALE_GLADES3=F([{x:BELL.forge[0],z:BELL.forge[1],r:5.2},{x:BELL.forge[0]-3.6,z:BELL.forge[1]-3.1,r:4},{x:BELL.horn[0],z:BELL.horn[1],r:2.4},
  ...along(REACH.way,4.4).map(o=>({x:o.x,z:o.z,r:3})),{x:REACH.wait[0],z:REACH.wait[1],r:4},{x:REACH.pump[0],z:REACH.pump[1],r:6.2},{x:REACH.well[0],z:REACH.well[1],r:2.2},{x:REACH.pump[0],z:REACH.pump[1],r:5.3,bare:true},{x:REACH.well[0],z:REACH.well[1],r:2.4,bare:true},{x:REACH.sign[0]+.9,z:REACH.sign[1]-.9,r:1.8,bare:true},{x:-323.6,z:307.6,r:2.6,bare:true},{x:-324.6,z:304.0,r:1.8,bare:true},
