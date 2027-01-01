@@ -2,7 +2,7 @@
    has been standing there since spring. Kip has a horse of his own here, so this file also rides it. */
 import {at as ring,RING,ROUND} from './places.mjs?v=kip-1';
 import {SCHOOL_HOLES} from '../course-fences.mjs?v=living-sky-1';
-import {KIP as SAY} from './words.mjs?v=valley-tales-2';
+import {KIP as SAY} from './words.mjs?v=valley-tales-3';
 /* Along the ring, in metres: the two fences, where Kip waits, and where he looks at the wall from. */
 const FENCE=RING.south-RING.small.z,HALF=ROUND/2,WALL=HALF+RING.wall.z-RING.north,WAIT=FENCE-13,EYE=WALL-11.5,LEVEL={rest:.64,lay:.05,first:.05,second:SCHOOL_HOLES[0],third:SCHOOL_HOLES[3],big:SCHOOL_HOLES[3]};
 const lap=u=>((u%ROUND)+ROUND)%ROUND,MEADOW=[234.5,-84,.7],CALM=5.3;

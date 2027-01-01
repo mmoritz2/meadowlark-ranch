@@ -1,4 +1,4 @@
-import {FROSTPINE_TRANSITION_GLSL,FROSTPINE_TRANSITION_PROFILE} from './frostpine-transition.mjs?v=frostpine-transition-1-final-environment-1';
+import {FROSTPINE_TRANSITION_GLSL,FROSTPINE_TRANSITION_PROFILE} from './frostpine-transition.mjs?v=valley-tales-3';
 import {normalizeGroundRouteEntries} from './ground-route-entries.mjs?v=route-ground-2';
 import {applyChalkGrazingPixels} from './chalk-grazing.mjs?v=chalk-grazing-1';
 import {applyPastoralGrazingPixels,PASTORAL_COVER_PROFILE} from './pastoral-cover.mjs?v=pastoral-cover-1-commons-landscape-1-grove-field-1-countryside-fields-1-regional-cover-2-connected-landforms-1-final-environment-1';

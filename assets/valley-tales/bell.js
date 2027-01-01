@@ -5,7 +5,7 @@ import {createRings,createVoices} from './rings.js?v=1';
 import {workshop,buildSmithy,buildEar,buildBell,ANVIL,SMITH} from './smithy.js?v=1';
 import {createCritter} from './critter.js?v=yard-1';
 import {plain} from './props.js?v=valley-tales-1';
-import {BELL as SAY} from './words.mjs?v=valley-tales-2';
+import {BELL as SAY} from './words.mjs?v=valley-tales-3';
 const E='qf_ebbe',B='hp_bjorn',HOUR={far:.812,clink:.832,back:.847},GOLD='#ffc45e',BLUE='#8fd2ff',ROPE=[-1.06,3.02],RINGER=[-.72,2.86],far=(p,q)=>Math.hypot(p.x-q[0],p.z-q[1]);
 export async function createBell(G,S,store){
  const {T,W,P}=S,scene=G.scene,ground=W.groundH,group=new T.Group(),{tower:TOWER,forge:FORGE,horn:HORN}=BELL;group.name='Valley tale | the bell and the hammer';group.userData.collisionIgnore=true;

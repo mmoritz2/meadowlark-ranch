@@ -1,6 +1,6 @@
 /* What a valley tale writes on the screen: the way sign at the top, one line at a time at the bottom of a scene,
    and the page of the tale when it has ended. The talks themselves are the game's own talk cards. */
-import {UI} from './words.mjs?v=valley-tales-2';
+import {UI} from './words.mjs?v=valley-tales-3';
 export const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const HUD='#seHudRoot,#seNavPlate,#seMenuBtn,#seMarketLbl,#seGoal,#seWay,#seRidePace,#touch,#stickZone,#stickBase,#stickKnob,#seJump,#seNorth,#ctx,#questTrack,#sgFocus,#toasts,#tameHud,#seQuickToggle,#seQuickPanel,#hud,#hint,#dock,#mini,#mkMiniPlate,#chatFeed,#statusCard,#stamWrap,#seMount,#seWhistle,#seCare,#rushQuick,#storyMode,#lifeProgress,#leadBtn,#flyBtn,#wallet,#seWallet,#sysBtns,#topbar,#photoBtn,#chatBar,#turnHint,#wrCard,#wrSign,#wrHang,#ldCard';
 const CSS=`

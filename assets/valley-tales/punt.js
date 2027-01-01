@@ -4,7 +4,7 @@ import {MERE} from './places3.mjs?v=1';
 import {buildPunt,buildPosts,createCord,HULL,FRAME} from './punt-things.js?v=1';
 import {workshop} from './smithy.js?v=1';
 import {plain} from './props.js?v=valley-tales-1';
-import {PUNT as SAY} from './words.mjs?v=valley-tales-2';
+import {PUNT as SAY} from './words.mjs?v=valley-tales-3';
 const N='qw_nel',B='qw_bram',K='qw_teiko',HOUR={rope:.70,pull:.72,lift:.79},ROPE=5.4,NOSE=HULL.ring[2],OUT=[MERE.punt[0]-MERE.shore[0],MERE.punt[1]-MERE.shore[1]],FAR=Math.hypot(...OUT),U=[-OUT[0]/FAR,-OUT[1]/FAR],AXIS=Math.atan2(U[0],U[1]),FACE=AXIS+Math.PI/2;
 export async function createPunt(G,S,store){
  const {T,W,P}=S,ground=W.groundH,group=new T.Group(),[SX,SZ]=MERE.shore,c=Math.cos(AXIS),s=Math.sin(AXIS),at=(u,v)=>[SX+u*c+v*s,SZ-u*s+v*c],step=()=>store.step('punt'),far=(x,z)=>Math.hypot(P.pos.x-x,P.pos.z-z);group.name='Valley tale | the old punt';group.userData.collisionIgnore=true;
