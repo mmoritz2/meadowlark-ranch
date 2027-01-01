@@ -54,9 +54,9 @@ function client(seed={}){
  const boot=()=>G.run('boot');boot();
  return {G,hooks,ensures,horseEnsures,aliases,sources,sections,geneticCalls,boot,get save(){return save;},migrate(){ensures.forEach(f=>f(save));},grant:(id,opts)=>G.horse.grantHorse(save,id,opts),foal:(a,b,opts)=>G.horse.makeFoal(save,a,b,opts)};
 }
-test('sixty-one catalog entries have complete native shape, coin-shop and stat definitions',()=>{
- assert.equal(ROWS.length,61);assert.equal(new Set(KEYS).size,61);
- assert.deepEqual(KEYS,['dutchwarmblood','tennesseewalker','dales','belgian','highland','exmoor','blackforest','noriker','przewalski','curly','americancream','ardennes','nokota','chincoteague','criollo','yakut','boulonnais','pasofino','caspian','spanishmustang','breton','brumby','finnhorse','camarillo','murgese','welshcob','gotland','kladruber','hackney','warlander','pintabian','drumhorse','saddlebred','poa','konik','orlov','karabakh','zorse','goldfinch','swallow','jaywing','kingfisher','barnowl','swallowtail','monarch','peacockeye','morpho','lunamoth','seaglass','starweave','porcelain','koi','tigerlily','rosewindow','goldseam','cavelight','eventide','daystar','twosky','keepsake','cirrus']);
+test('sixty-six catalog entries have complete native shape, coin-shop and stat definitions',()=>{
+ assert.equal(ROWS.length,66);assert.equal(new Set(KEYS).size,66);
+ assert.deepEqual(KEYS,['dutchwarmblood','tennesseewalker','dales','belgian','highland','exmoor','blackforest','noriker','przewalski','curly','americancream','ardennes','nokota','chincoteague','criollo','yakut','boulonnais','pasofino','caspian','spanishmustang','breton','brumby','finnhorse','camarillo','murgese','welshcob','gotland','kladruber','hackney','warlander','pintabian','drumhorse','saddlebred','poa','konik','orlov','karabakh','zorse','goldfinch','swallow','jaywing','kingfisher','barnowl','swallowtail','monarch','peacockeye','morpho','lunamoth','seaglass','starweave','porcelain','koi','tigerlily','rosewindow','mossantler','coralhorn','amberhorn','moonhorn','kirin','goldseam','cavelight','eventide','daystar','twosky','keepsake','cirrus']);
  for(const row of ROWS){
   const [id,name,rarity,coins,gems,body,mane,flags]=row,detail=DETAILS[id];
   assert(name&&rarity&&flags.description&&flags.coatLabel&&detail.strength);assert(Number.isInteger(coins));assert.equal(coins>0,flags.src==='shop');assert.equal(gems,0);assert.equal(flags.src,srcOf(id));

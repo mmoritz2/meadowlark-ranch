@@ -129,9 +129,9 @@ function dressProud({THREE,inst,hair,eye}){
   if(marked){marked.dispose();const i=inst.materials.indexOf(marked);if(i>=0)inst.materials.splice(i,1);marked=null;}
   inst.akhalWings.set(null);inst.skin.material=inst.baseMat;finishCoat(THREE,inst,magic?'dark':file);
   // Wings, horn and magic paint are the game's own; the down on the wings has the colour of the coat.
-  if(magic||look.wings||look.horn||look.dragon){const flags=inst.profile.nativeRosterAppearance||{};
+  if(magic||look.wings||look.horn||look.crown||look.dragon){const flags=inst.profile.nativeRosterAppearance||{};
    inst.akhalWings.set({name:key,ember:look.ember,flags:{...flags,mane:inst.profile.nativeRosterColors.mane},neutral:painted.get('white')||null,tone:magic?null:look.dye||(file==='white'?'#dad5cf':file==='black'?'#17171a':inst.profile.proud.colors[0]),
-    over:{wings:look.wings,horn:look.horn,dragon:look.dragon,theme:look.ember?'fire':look.theme,...(look.bird?{bird:look.bird}:{})}});}
+    over:{wings:look.wings,horn:look.horn,dragon:look.dragon,theme:look.ember?'fire':look.theme,...(look.bird?{bird:look.bird}:{}),crown:look.crown||null}});}
   const own=inst.skin.material.userData.fantasyUniforms;if(own?.uFcGain)own.uFcGain.value*=look.gain;if(own?.uFcPage&&look.page)own.uFcPage.value.set(...look.page);
   if(look.dye||look.mark||look.mark2||look.tint.some(v=>v!==1)){marked=inst.profile.breedShape?markedCoat(THREE,inst.skin.material,look,FIT.withersM/PROUD_WITHERS,true):markedCoat(THREE,inst.skin.material,look,scale);inst.materials.push(marked);inst.skin.material=marked;}
   const h=JSON.stringify(look.hair);if(h!==hairNow){hairNow=h;dressHair(THREE,inst,hair,hairFinish(look.hair));}

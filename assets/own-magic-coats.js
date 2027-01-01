@@ -59,6 +59,15 @@ float fcFlake(vec2 p,float n,float density,float px){
  float arm=1.0-smoothstep(.045,.045+e+.03,k.y),one=1.0-smoothstep(.030,.030+e+.03,abs(k.y-(k.x-.42-barb)*.85)),two=1.0-smoothstep(.026,.026+e+.03,abs(k.y-(k.x-.68)*.85));
  float in1=step(k.y,.26)*step(.40+barb,k.x),in2=step(k.y,.17)*step(.66,k.x),core=1.0-smoothstep(.16,.16+e+.04,r);
  return max(max(arm*(1.0-smoothstep(.92,1.0+e,r)),core),max(one*in1,two*in2))*min(1.0,.10/max(e,.0001));}
+/* moons of every phase, each cut out of a ball so that it stays round wherever the skin turns, and a second ball is its shadow:
+   x the lit part, y the dark part, z the shine around it, w the seas on it */
+vec4 fcMoon(vec3 p,float n,float density,float px){vec3 g=p*n,b=floor(g-.5);vec4 m=vec4(0.0);
+ for(int i=0;i<8;i++){vec3 c=b+vec3(float(i&1),float((i>>1)&1),float((i>>2)&1)),h=fcH3(c+2.0);if(fcH(c+31.0)>density)continue;
+  vec3 at=g-(c+.24+.52*h);float size=.30+.17*fcH(c+9.0),d=length(at)/size;if(d>1.9)continue;
+  float e=px*n/size*1.1+.05,k=fcH(c+17.0),tip=.5+.9*(h.x-.5),off=.32+1.35*abs(k*2.0-1.0);vec3 way=vec3(0.0,sin(tip),cos(tip)*(k<.5?1.0:-1.0));
+  float disc=1.0-smoothstep(1.0-e,1.0+e,d),shade=k>.90?0.0:1.0-smoothstep(1.0-e*1.5,1.0+e*1.5,length(at+way*off*size)/size),lit=disc*(1.0-shade);
+  if(lit>m.x){m.x=lit;m.w=fcN(at/size*2.4+c);}m.y=max(m.y,disc*shade);m.z=max(m.z,(1.0-disc)*exp(-pow((d-1.0)*2.9,2.0))*(1.0-.6*shade));}
+ return m;}
 /* fallen leaves: x the leaf, y its rib, z its own number */
 vec3 fcLeaf(vec2 p,float n,float density,float px){
  vec2 g=p*n,c=floor(g),f=g-c;float r=fcH(vec3(c,2.9));if(r>density)return vec3(0.0,0.0,r);
@@ -603,4 +612,97 @@ export const OWN_COATS={
   coat=mix(coat,vec3(.013,.010,.010),black*.96);
   coat*=.88+.24*fcN(P*vec3(60.0,34.0,34.0));
   glow=vec3(1.0,.42,.080)*(1.0-black)*fres*.045;`},
+
+ /* A tree that got up and walked: bark in long ridges, moss wherever rain would lie, and small white flowers in the moss. */
+ mossantler:{of:'thorn',gain:.92,rough:.86,metal:.0,sheen:['#cfe0a0',.06],skin:'#2a2118',eye:'#7a5a24',hair:[.85,1.10,.01],legs:[.085,.110,.030],strands:{root:[.040,.058,.014],tip:[.200,.270,.060],glow:.0},paint:`
+  vec3 bend=fcV(P*2.8+5.0)-.5,fine=fcV(P*17.0)-.5;vec2 k=fcSkin(P);
+  float along=k.x*44.0+4.4*bend.x+1.6*fine.x,ridge=abs(fract(along*.5+fcN(vec3(k.x*11.0,k.y*4.6,4.0))*2.3)-.5)*2.0;
+  float crack=smoothstep(.36,.05,ridge)*smoothstep(.34,.66,fcN(vec3(k.x*24.0,k.y*9.0,9.0)))*(1.0-head*.6);crack=max(crack,smoothstep(.10,.02,abs(fract(k.y*8.0+fcN(vec3(k.x*26.0,k.y*3.0,1.0))*3.0)-.5))*smoothstep(.50,.72,fcN(vec3(k.x*13.0,k.y*13.0,6.0)))*.7);
+  coat=mix(vec3(.135,.080,.042),vec3(.255,.170,.098),smoothstep(.25,.95,ridge)*(.55+.45*fcN(P*vec3(70.0,16.0,70.0))));
+  coat=mix(coat,vec3(.300,.265,.200),smoothstep(.60,.78,fcF(P*5.5+2.0))*.55);
+  coat=mix(coat,vec3(.032,.019,.011),crack*.85);
+  float wet=fcF(P*vec3(3.1,3.6,3.1)+8.0)+.55*(q.y-1.22)+.16*(fcN(P*21.0)-.5);
+  float moss=smoothstep(.55,.66,wet)*(1.0-muzzle)*(1.0-.75*head*smoothstep(1.05,1.16,q.z));
+  float low=smoothstep(.50,.30,q.y)*smoothstep(.50,.60,fcF(P*vec3(7.0,5.0,7.0)+1.0));moss=max(moss,low*.9);
+  float soft=fcN(P*58.0)*.55+fcN(P*120.0)*.45;
+  vec3 green=mix(vec3(.040,.070,.012),vec3(.235,.300,.055),smoothstep(.25,.80,soft));green=mix(green,vec3(.300,.285,.060),smoothstep(.55,.75,fcN(P*6.0+3.0))*.5);
+  coat=mix(coat,green,moss);
+  vec3 f=fcBloom(k+1.3,15.0,.30,.20,px);float open=moss*smoothstep(1.02,1.14,q.y);
+  coat=mix(coat,vec3(.90,.89,.82),f.x*open);coat=mix(coat,vec3(.86,.55,.060),f.y*open);
+  vec2 w=fcStar(P+vec3(0.0,sin(uTime*.25)*.02,0.0),11.0,.26,.05,.10,px);
+  glow=vec3(.62,1.0,.28)*w.x*moss*(.10+.34*pow(.5+.5*sin(uTime*.8+w.y*50.0),3.0));`},
+
+ /* The inside of a shell, and the sea that comes up to its knees and goes back again. */
+ coralhorn:{of:'tide',gain:.84,rough:.24,metal:.03,sheen:['#ffe6ee',.20],skin:'#8a5650',eye:'#3f8f8a',hair:[.72,1.06,.01],legs:[.030,.240,.230],strands:{root:[.86,.52,.46],tip:[.93,.87,.82],glow:.0},paint:`
+  vec3 bend=fcV(P*2.3+4.0)-.5,fine=fcV(P*13.0)-.5;
+  // a shell grows in rings about one point, here the point of the hip
+  float ring=length(vec3(P.x*.7,q.y-1.18,q.z+.52))+.045*bend.x+.006*fine.y,b=fract(ring*13.0),n13=floor(ring*13.0),rib=b*smoothstep(1.0,.90,b);
+  vec3 pale=vec3(.93,.845,.775),rose=vec3(.90,.395,.315);
+  float pink=.16+.62*rib*(.35+.65*fcH(vec3(n13,2.0,2.0)))+.34*smoothstep(.40,.66,fcN(vec3(ring*3.4,4.0,1.0)))-.10+.60*smoothstep(1.22,.84,q.y+.06*bend.y)+.16*smoothstep(1.34,1.62,q.y);
+  coat=mix(pale,rose,clamp(pink-.20*head,0.0,1.0));
+  float fan=abs(fract(atan(q.y-1.18,q.z+.52)*13.0+.5*bend.y)-.5)*2.0;coat*=1.0-.10*smoothstep(.45,.0,fan)*smoothstep(.10,.30,ring)*smoothstep(1.15,.55,ring);
+  vec3 film=fcFilm(ndv*1.35+ring*.55+bend.z*.7);coat=mix(coat,coat*(.66+.62*film),.16+.40*fres);
+  // the water line
+  float wave=q.y+.040*sin(q.z*9.0+P.x*7.0+uTime*.55)+.030*sin(q.z*17.0-uTime*.8)+.020*sin(uTime*.45)+.05*fine.x,sea=1.0-smoothstep(.575,.600,wave);
+  float deep=smoothstep(.58,.14,q.y),net=pow(1.0-abs(fcN(P*vec3(17.0,11.0,17.0)+vec3(0.0,uTime*.22,0.0))-.5)*2.0,9.0);
+  coat=mix(coat,mix(vec3(.115,.500,.440),vec3(.012,.155,.180),deep)+vec3(.10,.24,.20)*net*(1.0-deep),sea);
+  float foam=exp(-pow((wave-.604)/.016,2.0))+.55*smoothstep(.52,.64,fcN(P*44.0))*exp(-pow((wave-.570)/.040,2.0));
+  coat=mix(coat,vec3(.94,.95,.93),clamp(foam,0.0,1.0));
+  // a few pearls that stuck to it
+  vec2 p=fcStar(P+2.0,9.0,.34,.05,.085,px);float pearl=p.x*(1.0-sea)*trunk;coat=mix(coat,vec3(.97,.94,.92),pearl);
+  glow=vec3(.30,1.0,.86)*net*sea*.085+vec3(1.0,.72,.70)*(fres*.040)+vec3(1.0,.95,.95)*pearl*.10;`},
+
+ /* Resin that ran down a tree a very long time ago: clear, warm, with bubbles, a leaf or two, and the light of that day still in it. */
+ amberhorn:{of:'solar',gain:.80,rough:.16,metal:.03,sheen:['#ffe0a0',.20],skin:'#4a2410',eye:'#d08a1c',hair:[.42,1.12,.03],legs:[.60,.270,.050],strands:{root:[.62,.245,.030],tip:[.96,.70,.270],glow:.020},paint:`
+  vec3 bend=fcV(P*2.0+7.0)-.5,fine=fcV(P*9.0)-.5;
+  float run=q.y*3.0+1.7*bend.x+.25*fine.x+.5*sin(q.z*2.6),lay=fract(run),old=fcH(vec3(floor(run),3.0,8.0)),next=fcH(vec3(floor(run)+1.0,3.0,8.0));
+  float deep=clamp(.24+.30*mix(old,next,smoothstep(.55,1.0,lay))+.60*(fcF(P*2.3+vec3(0.0,1.0,0.0))-.30)-.16*smoothstep(.80,1.55,q.y),0.0,1.0);
+  coat=mix(vec3(.93,.420,.055),vec3(.235,.052,.006),smoothstep(.10,.72,deep));
+  coat=mix(coat,vec3(1.0,.60,.150),exp(-pow((lay-.97)/.030,2.0))*.26*smoothstep(.30,.60,fcN(P*5.0)));
+  coat=mix(coat,vec3(.155,.034,.006),points*.78);
+  vec2 k=fcSkin(P);vec3 leaf=fcLeaf(k+vec2(3.1,1.2)+.02*bend.xy,4.6,.46,px);float in1=leaf.x*trunk*(1.0-.25*leaf.y);
+  coat=mix(coat,vec3(.060,.020,.005),in1*.82);
+  // bubbles: a bright rim, and a spark where the light comes in
+  vec2 b=fcStar(P+5.0,16.0,.40,.07,.17,px),c=fcStar(P+5.0+vec3(.0,-.0045,.0),16.0,.40,.045,.115,px);
+  float rim=clamp(b.x-c.x*.9,0.0,1.0)*(1.0-points*.6);coat=mix(coat,vec3(1.0,.74,.30),rim*.70);
+  float day=smoothstep(.40,.74,fcN(P*vec3(1.7,1.3,1.5)+vec3(0.0,-uTime*.045,uTime*.06)));
+  glow=vec3(1.0,.46,.075)*((.050+.235*day)*(1.0-deep*.7)*(1.0-in1)*(1.0-points*.7)+rim*.16+fres*.10);`},
+
+ /* A clear night. What looks like dapples are moons: thin ones, half ones and full ones. */
+ moonhorn:{of:'moonlit',gain:.80,rough:.36,metal:.10,sheen:['#bcd0ff',.17],skin:'#12141f',eye:'#9db4e8',hair:[.60,1.08,.05],legs:[.52,.58,.70],strands:{root:[.100,.135,.290],tip:[.80,.86,.97],glow:.030},paint:`
+  vec3 bend=fcV(P*2.4+3.0)-.5;vec2 k=fcSkin(P);
+  coat=mix(vec3(.009,.012,.036),vec3(.024,.036,.098),smoothstep(.62,1.55,q.y+.18*bend.x));
+  coat+=vec3(.030,.040,.085)*smoothstep(.45,.75,fcF(P*vec3(2.2,3.0,2.0)+6.0));
+  // silver rises from the hooves, and lies on the face
+  float frost=1.0-smoothstep(.34,.70,q.y+.16*(fcF(P*7.0)-.5));coat=mix(coat,vec3(.50,.56,.68),frost*.86);coat=mix(coat,vec3(.34,.40,.56),head*smoothstep(.030,.012,abs(P.x))*smoothstep(1.08,1.18,q.z)*.75);
+  // each moon is cut out of a ball, so it stays round wherever the skin turns; a second ball is its shadow
+  vec4 m=fcMoon(P+.04,7.4,.66,px);float lit=m.x,dark=m.y,halo=m.z,sea=m.w;
+  float where=smoothstep(.82,1.02,q.y)*(1.0-smoothstep(.70,1.02,q.z+.30*(q.y-1.5)));lit*=where;dark*=where;halo*=where;float disc=max(lit,dark);
+  coat=mix(coat,vec3(.050,.072,.165),dark*.60);coat+=vec3(.045,.060,.120)*halo;coat=mix(coat,mix(vec3(.38,.44,.57),vec3(.74,.79,.88),smoothstep(.28,.62,sea)),lit);
+  vec2 s=fcStar(P,24.0,.50,.035,.095,px);float star=s.x*(1.0-disc)*(1.0-frost)*smoothstep(.60,.90,q.y)*(.55+.45*sin(uTime*(.6+s.y)+s.y*60.0));
+  coat+=vec3(.70,.78,1.0)*star*.5;
+  glow=vec3(.66,.78,1.0)*(lit*(.130+.060*sin(uTime*.5+P.z*5.0+P.y*3.0))+halo*.022+star*.60+fres*.030);`},
+
+ /* The good-luck horse of old stories: golden scales, a back of jade, cream plates under the belly and clouds about the feet. */
+ kirin:{of:'glimmer',gain:.86,rough:.27,metal:.38,sheen:['#fff0b8',.18],skin:'#4a3018',eye:'#d8a020',hair:[.48,1.12,.05],legs:[.80,.200,.030],strands:{root:[.52,.030,.014],tip:[1.0,.52,.085],glow:.045},paint:`
+  vec3 bend=fcV(P*2.5+2.0)-.5;vec2 k=fcSkin(P);
+  float back=smoothstep(1.34,1.44,q.y+.05*bend.x)*(1.0-smoothstep(.72,.98,q.z)),neck=smoothstep(.50,.80,q.z)*(1.0-head);back=max(back,neck*smoothstep(.10,.30,q.y-1.28-.62*(q.z-.62)));
+  /* three looks a third of a picture point apart, so that the edge of a scale has no steps */
+  float n=13.5;vec2 kx=dFdx(k)*.33,ky=dFdy(k)*.33;float s=(fcScale((k-kx-ky*.3)*vec2(n,n*1.12))+fcScale((k+kx-ky*.3)*vec2(n,n*1.12))+fcScale((k+ky)*vec2(n,n*1.12)))/3.0,see=smoothstep(.62,.16,px*n),small=fcScale(k*vec2(27.0,30.0)+3.0),face=head*(1.0-smoothstep(1.00,1.16,q.z));
+  s=mix(s,small,max(smoothstep(.95,.80,q.y),face));
+  float plate=smoothstep(.88,.94,q.y)*(1.0-.0*head),rim=(1.0-smoothstep(.02,.20+px*n,s))*see,mid=smoothstep(.10,.85,s);
+  vec3 gold=mix(vec3(.360,.098,.006),vec3(1.0,.455,.045),mid),jade=mix(vec3(.006,.070,.050),vec3(.045,.330,.215),mid);
+  coat=mix(gold,jade,back);
+  coat=mix(coat,mix(vec3(.150,.045,.006),vec3(1.0,.64,.170),back),rim*.85);
+  // cream plates under the belly and down the throat
+  float low=smoothstep(1.02,.93,q.y+.03*bend.y)*smoothstep(.74,.84,q.y)*(1.0-smoothstep(.10,.24,abs(P.x))*.55),row=fract(q.z*9.0),line=smoothstep(.10,.0,min(row,1.0-row));
+  coat=mix(coat,mix(vec3(.93,.68,.33),vec3(.46,.20,.04),line*.7),low*.9);
+  // jade legs with golden clouds curling up them
+  float leg=1.0-smoothstep(.60,.74,q.y+.07*sin(q.z*13.0+P.x*9.0)+.05*bend.z);vec2 c=vec2(atan(P.z,abs(P.x))*.9+bend.x,q.y*6.2-.0*uTime);
+  vec2 cg=c*vec2(1.6,1.0),cc=floor(cg),cf=fract(cg)-.5;cf.x*=(fcH(vec3(cc,2.0))<.5?1.0:-1.0);float cr=length(cf),ca=atan(cf.y,cf.x)/6.2832,curl=abs(fract(cr*3.4-ca)-.5)*2.0;
+  float cloud=smoothstep(.55,.80,curl)*smoothstep(.50,.42,cr);
+  coat=mix(coat,mix(vec3(.014,.150,.105),vec3(.050,.330,.230),fcN(P*9.0)),leg);coat=mix(coat,vec3(1.0,.540,.110),max(cloud*leg,exp(-pow((leg-.5)/.28,2.0))*step(.02,leg)*step(leg,.98)));
+  coat=mix(coat,vec3(.98,.470,.060),head*smoothstep(1.00,1.18,q.z)*.85);
+  float walk=pow(.5+.5*sin(k.x*2.4+q.y*1.4-uTime*.8),12.0);
+  glow=vec3(1.0,.62,.16)*(rim*back*(.05+.30*walk)+(1.0-back)*mid*walk*.085*(1.0-leg)+cloud*leg*(.06+.22*walk)+fres*.05);`},
 };

@@ -50,7 +50,7 @@ export function createAkhalWings({THREE,inst,at,tone=null,born=false,places=[]})
   if(!want)return null;
   // The game's magic knows its own horses only: it is shown one that looks like them. Hair and eyes are coloured by akhal-proud.js.
   const {over,flags={},name='akhal-'+inst.profile.id,neutral=null}=want,down='tone' in want?want.tone:tone,plain=!over.theme&&!want.ember;
-  const view=Object.create(inst,{bones:{value:[root,...(over.horn||over.dragon||want.ember||CLUB_PRIZE_APPEARANCES[over.theme]?jointsOf():[])]},nativeFantasy:{value:null,writable:true},fantasyAppearance:{value:null,writable:true},nativeNeutralCoat:{value:neutral},
+  const view=Object.create(inst,{bones:{value:[root,...(over.horn||over.crown||over.dragon||want.ember||CLUB_PRIZE_APPEARANCES[over.theme]?jointsOf():[])]},nativeFantasy:{value:null,writable:true},fantasyAppearance:{value:null,writable:true},nativeNeutralCoat:{value:neutral},
    profile:{value:{...inst.profile,nativeRoster:true,nativeKind:'horse',nativeHeadBone:'head_019',hairVertexCount:-1,nativeRosterAppearance:flags,nativeLook:plain?{finish:{tone:down}}:null}}});
   on=standing(()=>createNativeHorseFantasy({THREE,inst:view,key:name,appearanceOverride:over}));if(!on){return null;}
   // A foal's wings and horn have still to grow.

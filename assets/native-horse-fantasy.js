@@ -1,5 +1,6 @@
 import {createEquineFantasyCoat,createEquineWingLibrary,EQUINE_FANTASY_APPEARANCE,fantasyThemes} from './equine-fantasy.js?v=artist-breeds-1';
 import {createUnicornHorn} from './unicorn-horn.js?v=creatures-1';
+import {CROWNS,createCrown} from './horse-crowns.js?v=1';
 import {createEmberFriesian} from './ember-friesian.js?v=akhal-live-1';
 import {paintFantasyCoat,dressFantasyHair,FANTASY_PAINT} from './fantasy-coat-paint.js?v=goldseam-1';
 import {createDragonHorse} from './dragon-horse.js?v=quick-change-1';
@@ -28,7 +29,7 @@ export function equineAppearance(profile,key,overrides={}){
  if(!registered&&!flags.horn&&!flags.wings&&!flags.dragon&&!theme){delete config.body;delete config.mane;}
  return config;
 }
-const appearanceSignature=(key,c)=>JSON.stringify([key,c.theme||null,!!c.horn,!!c.wings,!!c.dragon,c.body||null,c.mane||null,!!c.ember,c.clubPrize||null,...(c.bird?[c.bird]:[])]);
+const appearanceSignature=(key,c)=>JSON.stringify([key,c.theme||null,!!c.horn,!!c.wings,!!c.dragon,c.body||null,c.mane||null,!!c.ember,c.clubPrize||null,...(c.bird?[c.bird]:[]),...(c.crown?[c.crown]:[])]);
 const sharedWingLibraries=new WeakMap();
 function defaultWings(THREE){
  let library=sharedWingLibraries.get(THREE);
@@ -56,7 +57,7 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
  if(THREE&&inst?.profile?.dragonLook)return createDragonHorse({THREE,inst});   // scales, armour and wings of their own
  if(!THREE||!inst?.profile?.nativeRoster||inst.profile.nativeKind!=='horse')return null;
  const config=equineAppearance(inst.profile,key,appearanceOverride);
- if(!config.body&&!config.theme&&!config.horn&&!config.wings&&!config.dragon&&!config.ember&&!config.clubPrize)return null;
+ if(!config.body&&!config.theme&&!config.horn&&!config.crown&&!config.wings&&!config.dragon&&!config.ember&&!config.clubPrize)return null;
  if(inst.nativeFantasy)return inst.nativeFantasy;
  const scene=inst.scene,skin=inst.skin,bones=inst.bones||skin.skeleton.bones;
  const bone=name=>bones.find(b=>b.name===name),head=bone(inst.profile.nativeHeadBone||'head_019');
@@ -107,7 +108,7 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
  const iris=FANTASY_PAINT[paintKey]?.eye,eyeRest=[];
  if(iris)for(const m of inst.materials||[])if(m.name==='M_Eye'){eyeRest.push({material:m,color:m.color.clone()});m.color.set(iris);}
  const appearance={...config,material,ember,clubPrize,update(time,dt,state){material.userData.update?.(time);ember?.update(dt,state);clubPrize?.update(dt,state);}};
- let pair=null,wingMount=null,horn=null;
+ let pair=null,wingMount=null,horn=null,crown=null;
  if(config.wings&&spine){
   wingLibrary=wingLibrary||defaultWings(THREE);
   const at=pointOf(spine),seat=inst.nativeSeatFollower?pointOf(inst.nativeSeatFollower):at;
@@ -128,23 +129,31 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
   for(const wing of pair){wingMount.add(wing);wingLibrary.tintWingMats(wing,config.bird||config.theme);}
   scene.add(wingMount);scene.updateWorldMatrix(true,true);spine.attach(wingMount);
  }
- if(config.horn&&!config.dragon&&head){
+ if((config.horn||config.crown)&&!config.dragon&&head){
   const poll=pointOf(bone('head_end_027')||head),at=poll.clone();
-  at.x=0;at.y-=withers*.080;
+  crown=CROWNS.includes(config.crown)?createCrown(THREE,config.crown,{withers}):null;
+  /* antlers and moon horns stand beside the poll, just ahead of the ears; a single horn on the forehead */
+  const aside=crown&&!crown.front?withers*.030:0;
+  at.x=0;at.y-=withers*(aside?.034:.080);
   // Fit the horn base to the actual front surface of this clone's forehead,
   // not to the joint pivot inside the skull. Sample only a narrow central strip
   // at the chosen forehead height; mane and tack are separate meshes.
   const p=new THREE.Vector3(),positions=skin.geometry.attributes.position;
-  let front=-Infinity,bestY=at.y;
   skin.skeleton.update();
-  for(let i=0;i<positions.count;i++){
-   skin.getVertexPosition(i,p);p.applyMatrix4(skin.matrixWorld);scene.worldToLocal(p);
-   if(Math.abs(p.x)<withers*.035&&Math.abs(p.y-at.y)<withers*.025&&p.z>poll.z&&p.z<poll.z+withers*.33&&p.z>front){front=p.z;bestY=p.y;}
-  }
-  at.z=Number.isFinite(front)?front-withers*.017:poll.z+withers*.09;at.y=bestY;
-  const tusk=createUnicornHorn(THREE,{length:withers*.232,radius:withers*.0172,tint:config.theme?config.mane:null});
-  geometry.push(tusk.geometry);materials.push(tusk.material);
-  horn=new THREE.Group();horn.name='NativeUnicornHorn';horn.position.copy(at);horn.rotation.x=Math.PI*.25;horn.add(tusk.mesh);
+  const front=(x,y,wide,high,from)=>{let z=-Infinity,bestY=y;
+   for(let i=0;i<positions.count;i++){
+    skin.getVertexPosition(i,p);p.applyMatrix4(skin.matrixWorld);scene.worldToLocal(p);
+    if(Math.abs(p.x-x)<wide&&Math.abs(p.y-y)<high&&p.z>from&&p.z<poll.z+withers*.33&&p.z>z){z=p.z;bestY=p.y;}
+   }
+   return {y:bestY,z};};
+  const spot=front(aside,at.y,withers*(aside?.014:.035),withers*(aside?.016:.025),poll.z-(aside?withers*.02:0));
+  at.z=Number.isFinite(spot.z)?spot.z-withers*.017:poll.z+withers*.09;at.y=spot.y;
+  horn=new THREE.Group();horn.name='NativeUnicornHorn';horn.position.copy(at);
+  if(crown){geometry.push(...crown.geometry);materials.push(...crown.materials);horn.rotation.x=crown.front?Math.PI*.25:.10;horn.add(crown.group);
+   const stone=crown.group.children.find(o=>o.userData.jewel);   // it lies on the forehead, between the eyes
+   if(stone){const f=front(0,poll.y-withers*.105,withers*.012,withers*.014,poll.z);horn.updateMatrix();if(Number.isFinite(f.z)){stone.position.set(0,f.y,f.z-withers*.001).applyMatrix4(horn.matrix.clone().invert());stone.rotation.x=.62;}else stone.visible=false;}}
+  else{const tusk=createUnicornHorn(THREE,{length:withers*.232,radius:withers*.0172,tint:config.theme?config.mane:null});
+   geometry.push(tusk.geometry);materials.push(tusk.material);horn.rotation.x=Math.PI*.25;horn.add(tusk.mesh);}
   scene.add(horn);scene.updateWorldMatrix(true,true);head.attach(horn);
  }
  if(config.dragon&&head){
@@ -180,7 +189,7 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
   update(dt,state={}){
    if(disposed)return;
    const {flying=false,power=.65,grounded=true,intensity=0}=state;
-   dt=Math.max(0,Number(dt)||0);time+=dt;appearance.update(time,dt,state);
+   dt=Math.max(0,Number(dt)||0);time+=dt;appearance.update(time,dt,state);crown?.tick(dt,.4);
    if(!pair)return;
    if(life){const m=life.update(dt,{...state,flying,grounded});openness=m.open;beat=m.beat;if(dt>0)heave+=((flying?-.065*m.amp*m.open*m.room*(state.ownEyes?.4:1)*Math.cos(beat*Math.PI*2-.6):0)-heave)*Math.min(1,dt*9);wingLibrary.poseWings(pair,openness,beat,time,m);return;}
    const target=open?.85:flying?1-.72*(state.air?.tuck||0):!grounded?.65:.02+Math.max(0,Math.min(1,intensity))*.08;
