@@ -90,7 +90,7 @@ const rich=copy(richRanch());
   else for(const x of r.of||[])if(x.places||x.of)walk(x,x.places&&vals.some(o=>Object.keys(x.places).some(k=>typeof o==='object'&&k in o))?vals:vals.flatMap(o=>typeof o==='object'?Object.values(o):[]),at);})(RANCH,[rich],'');
  assert.deepEqual(missing,[],'the rich ranch has every place that has a rule');
  /* The order says nothing: whatever way the maker wrote it down, the same ranch comes out. */
- const mixed=v=>Array.isArray(v)?(v.every(x=>typeof x==='string')&&!rich.breeding.names.includes(v[0])&&!/^(E|A|Cr|D|G|Rn|To|Lp|Z|e|a|n)$/.test(v[0])?[...v,...v].reverse():v.map(mixed)):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).reverse().map(([k,x])=>[k,mixed(x)])):v;
+ const mixed=v=>Array.isArray(v)?(v.every(x=>typeof x==='string')&&!rich.breeding.names.includes(v[0])&&!/^(E|A|Cr|D|G|Rn|To|Lp|Z|Fl|e|a|n)$/.test(v[0])?[...v,...v].reverse():v.map(mixed)):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).reverse().map(([k,x])=>[k,mixed(x)])):v;
  assert.equal(JSON.stringify(shapeRanch(mixed(rich),TABLES).ranch),JSON.stringify(got));
 }
 /* And now the other ones. One horse with every place, a few of each list, and at every place, one after the other:

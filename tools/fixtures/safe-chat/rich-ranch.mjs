@@ -24,7 +24,7 @@ export function richRanch(k=KINDS){
  for(const breed of ids('breed'))horse(breed);
  {const h=horses.find(q=>q.breed==='keepsake');if(h){h.colors={...h.colors,page:'105'};h.lands={snow:210,rock:44,flowers:130,night:9};}}
  for(const v of V)horse(v.split(':')[0],{variant:v.slice(v.indexOf(':')+1),newCoat:true,variantFound:1});
- for(const label of ids('coatLabel'))horse('bay-sporthorse',{coatLabel:label,mutant:label.includes('mutation'),genes:{E:['E','e'],A:['A','a'],Cr:['Cr','n'],D:['n','n'],G:['n','G'],Rn:['Rn','n'],To:['To','To'],Lp:['n','n'],Z:['Z','n']}});
+ for(const label of ids('coatLabel'))horse('bay-sporthorse',{coatLabel:label,mutant:label.includes('mutation'),genes:{E:['E','e'],A:['A','a'],Cr:['Cr','n'],D:['n','n'],G:['n','G'],Rn:['Rn','n'],To:['To','To'],Lp:['n','n'],Z:['Z','n'],Fl:['Fl','n']}});
  for(const coat of ids('coat'))horse('bay-sporthorse',{coat,ability:ids('ability')[horses.length%5],horn:true,rainbow:true,wings:true,dragon:false,glow:true,coatHow:'genes',traitHow:'inherited'});
  for(const w of ids('wildCoat'))horse('bay-sporthorse',{wild:{since:AT,breed:'bay-sporthorse',coat:w,bred:true},src:'wild'});
  for(const w of ids('worn')){const [slot,id]=w.split(':');horse('bay-sporthorse',{acc:{[slot]:id}});}for(const w of ids('fantasy')){const [slot,id]=w.split(':');horse('bay-sporthorse',{fx:{[slot]:id}});}
