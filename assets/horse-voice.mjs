@@ -59,8 +59,8 @@ export const CALLS={
 };
 /** Which call a horse of this kind uses to say hello. */
 export const helloOf=breed=>breed==='donkey'||breed==='poitou'||breed==='mule'?'bray':breed==='zebra'?'zebra':'whinny';
-const BIG=new Set('shire clydesdale percheron suffolk belgian noriker boulonnais drumhorse ardennes breton americancream blackforest ancientdrake gloomdrake stormdrake emberdrake'.split(' ')),
- SMALL=new Set('chestnut iceland welsh fjord haflinger highland exmoor caspian gotland poa chincoteague konik connemara dales camargue falabella'.split(' '));
+const BIG=new Set('shire clyde percheron suffolk belgian noriker boulonnais drumhorse ardennes breton americancream blackforest ancientdrake gloomdrake stormdrake emberdrake'.split(' ')),
+ SMALL=new Set('chestnut iceland welsh fjord haflinger highland exmoor caspian gotland poa chincoteague konik connemara dales camargue merens hucul'.split(' '));
 /** How deep a horse of this kind speaks: below 1 is deeper. */
 export const pitchOf=(breed,little)=>(little?1.5:1)*(breed==='poitou'||breed==='mule'?.90:BIG.has(breed)?.86:SMALL.has(breed)?1.13:1);
 

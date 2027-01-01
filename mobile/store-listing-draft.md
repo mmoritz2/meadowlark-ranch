@@ -20,7 +20,7 @@ RIDE
 Walk, trot, canter and gallop through meadows, woods, snowy hills and canyon country. Manes and tails move with every stride, hooves leave prints, and the tall grass parts in front of you. A shower comes over the hills, and when the sun is back a rainbow stands over the valley. The land goes with the year: blossom in spring, golden woods in autumn, deep snow in winter.
 
 FIND YOUR HORSE
-160 breeds to discover. Friesians with feathered hooves, tall Shires, spotted Appaloosas and small, shaggy ponies. Then the magic ones: unicorns, winged pegasi, horses with starlight in their coats, and dragons you can saddle. Some you buy with coins you earned, some you raise as foals, and some run wild until they trust you.
+166 breeds to discover. Friesians with feathered hooves, tall Shires, spotted Appaloosas and small, shaggy ponies. Then the magic ones: unicorns, winged pegasi, horses with starlight in their coats, and dragons you can saddle. Some you buy with coins you earned, some you raise as foals, and some run wild until they trust you.
 
 FLY
 Pegasi and dragons really take off. Climb, glide, roll, flip, and land in a field you have never seen.
@@ -52,7 +52,7 @@ No ads. No chat with strangers. No real-money purchases. You can play without th
 
 | Sentence | Where it comes from |
 | --- | --- |
-| 160 breeds | `BREEDS3` of the app edition: 78 natural, 42 magic, 9 unicorns, 16 winged, 15 dragons |
+| 166 breeds | `BREEDS3` of the app edition: 84 natural, 42 magic, 9 unicorns, 16 winged, 15 dragons |
 | 17 events | `EVENTS3`: jumping, races, dressage and more |
 | the show day with music | `assets/features/show-day.js`: three rides, all tunes our own |
 | the shower and the rainbow | `assets/features/weather.js`, `assets/weather/sky-plan.mjs`: breeze, clouds, showers, storms, mist, snow in the mountains, a rainbow after rain; can be set to always fair |
@@ -84,7 +84,7 @@ Capture these from the actual iOS build on supported device classes, with readab
 4. A jump in a competition. “Clear every fence”
 5. A dragon with its wings spread. “Ride a dragon”
 6. The stall menu with the player's own horse. “Your horse is waiting”
-7. My Horses. “160 breeds to discover”
+7. My Horses. “166 breeds to discover”
 8. Horse Style with a unicorn. “Make them yours”
 9. The Market. “Always something new”
 10. A magic horse at night. “Meet the magic ones”
