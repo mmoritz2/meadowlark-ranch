@@ -874,6 +874,7 @@ import {secondsToRails} from './assets/jump-reach.mjs?v=1';
 import {createWayArrow} from './assets/way-arrow.mjs?v=1';
 import {createProgramWarmup} from './assets/program-warmup.mjs?v=timber-gates-1';
 import {createQuietStart} from './assets/quiet-start.mjs?v=dress-first-1';
+import {createSoundStart,soundDevices} from './assets/sound-start.mjs?v=1';
 import {askEarly,fetchAhead,pageAsks} from './assets/early-files.mjs?v=fair-view-1';
 import {createPicturesAhead} from './assets/pictures-ahead.mjs?v=mill-run-1';
 import {createPictureKeeper} from './assets/picture-press.mjs?v=hair-cuts-1';
@@ -1598,13 +1599,13 @@ function toast(msg,next=false){   // next: in front of those that wait
 }
 
 /* ================= tiny sounds ================= */
-let AC=null;
-setTimeout(()=>{try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}},0);   // starting the audio system takes a fifth of a second: behind the loading picture, not at the first hoofbeat
+const SOUND=createSoundStart({make:()=>new (window.AudioContext||window.webkitAudioContext)(),devices:soundDevices()});
+setTimeout(SOUND.start,0);   // behind the loading picture, not at the first hoofbeat, and never so that the page waits for it (assets/sound-start.mjs)
 let SFX_VOL=(save&&save.sfxVol!=null)?Math.max(0,Math.min(1,+save.sfxVol||0)):1;   // master volume, set from ⚙️ Settings
 function beep(f0,f1,dur,type,vol,delay){
  if(muted||SFX_VOL<=0)return;
  try{
-  if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+  const AC=SOUND.get();if(!AC)return;
   if(AC.state==='suspended')AC.resume();
   const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+(delay||0);
   o.type=type||'sine';
@@ -1623,11 +1624,11 @@ const sChime=()=>{beep(659,659,0.1,'triangle',0.1);beep(988,988,0.16,'triangle',
 const sThud=()=>beep(140,60,0.16,'square',0.12);
 const sHoof=(alt,surface='soil',strength=1,delay=0)=>{
  if(muted||SFX_VOL<=0)return;
- try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();playHoofImpact(AC,{surface,strength,volume:SFX_VOL,alternate:alt,delay});}catch(e){}
+ try{const AC=SOUND.get();if(!AC)return;if(AC.state==='suspended')AC.resume();playHoofImpact(AC,{surface,strength,volume:SFX_VOL,alternate:alt,delay});}catch(e){}
 };
 const sNeigh=()=>{if(G.horseVoice)G.sNeigh();};   // the horse under you calls (features/horse-voices.js)
 $('muteBtn').onclick=()=>{muted=!muted;$('muteBtn').textContent=muted?'🔇':'🔊';syncSave(s=>{s.muted=muted;});};
-G.audio={ctx:()=>AC,vol:()=>SFX_VOL,setVol(v){SFX_VOL=Math.max(0,Math.min(1,+v||0));},muted:()=>muted,setMuted(m){muted=!!m;$('muteBtn').textContent=muted?'🔇':'🔊';syncSave(s=>{s.muted=muted;});}};   // the settings screen (account-economy) drives sound through this
+G.audio={start:SOUND,ctx:()=>SOUND.ctx,vol:()=>SFX_VOL,setVol(v){SFX_VOL=Math.max(0,Math.min(1,+v||0));},muted:()=>muted,setMuted(m){muted=!!m;$('muteBtn').textContent=muted?'🔇':'🔊';syncSave(s=>{s.muted=muted;});}};   // the settings screen (account-economy) drives sound through this
 /* The level loop, on its own so rewards and packages can level any horse in a save. */
 function applyXp(s,h,n){
  const r={leveled:false,levels:0,lvl:h.level||1,grew:false,n};
@@ -15356,6 +15357,7 @@ function tickWorld(stepSeconds){
  if(ld&&curtainWarmDraw&&worldDrawn&&quietStart.drawnEnough(drawsBlind)){
   // First-use shaders, uploads and selected-quality passes run before uncovering.
   ld.remove();loadingCurtainReleaseRequested=false;
+  setTimeout(()=>{if(SOUND.late(12000)&&!muted){toast('The sound system of this computer does not answer, so it is quiet for now. You can ride all the same. Restarting the computer usually helps.');SOUND.start().then(ctx=>{if(ctx)toast('The sound is here now.');});}},7000);
   if(G.life){G.life.riding();if(G.life.fell&&SMALL)setTimeout(()=>toast(SMALL.computer?'The last start was too much for this computer, so the world is a little lighter now. You can change it in Settings, Graphics.':'Your phone closed the ranch last time, so the world is a little lighter now. You can change it in Settings, Graphics.'),4000);}
  }
 }

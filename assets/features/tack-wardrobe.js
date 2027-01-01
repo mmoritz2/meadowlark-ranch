@@ -321,6 +321,7 @@ export function install(G){
   canvas.addEventListener('pointermove',e=>{if(CH.drag)CH.spin=CH.drag.s+(e.clientX-CH.drag.x)*0.012;});
   const up=()=>{CH.drag=null;}; canvas.addEventListener('pointerup',up); canvas.addEventListener('pointercancel',up);
   const r=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
+  r.debug.checkShaderErrors=location.search.includes('qa');   // as in the ranch: asking for the logs makes the page wait for the graphics card
   r.setPixelRatio(Math.min(2,window.devicePixelRatio||1)); r.outputColorSpace=THREE.SRGBColorSpace;
   r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.05; r.shadowMap.enabled=true;r.shadowMap.type=THREE.VSMShadowMap;
   const sc=new THREE.Scene(); sc.background=gradientTex();
