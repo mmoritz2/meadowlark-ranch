@@ -9,10 +9,10 @@
    Nothing here is random, timed or sold for real money, and nothing changes how fast a horse is.
    G.boutique = {items, cats, item, owned, worn, price, buy, use, off, place, row, wear}. */
 import {BASIC_RIDING_TACK} from '../basic-riding-tack.mjs?v=starter-tack-2';
-import {BOUTIQUE,GIFT_WEAR,BOUTIQUE_CATS,boutiqueItem,inBoutiqueCat,wearSlot} from '../boutique-catalog.mjs?v=sky-flights-1';
+import {BOUTIQUE,GIFT_WEAR,BOUTIQUE_CATS,boutiqueItem,inBoutiqueCat,wearSlot} from '../boutique-catalog.mjs?v=fair-1';
 import {createBoutiqueKit} from '../boutique-kit.js?v=outfits-1';
 import {registerBoutiqueDecor} from '../boutique-decor.js?v=ranch-alive-1';
-import {createBoutiqueWear} from '../boutique-wear.js?v=sky-flights-1';
+import {createBoutiqueWear} from '../boutique-wear.js?v=fair-1';
 import {createBoutiqueTrails} from '../boutique-trails.js?v=sky-flights-1';
 import {createBoutiqueFrames} from '../boutique-frames.js?v=boutique-1';
 import {createKeepAsking,again} from '../keep-asking.mjs?v=kept-1';

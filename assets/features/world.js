@@ -541,7 +541,7 @@ export function install(G){
 
  /* ================= 5. balloons and the ferry: one vehicle, one freeze guard ================= */
  const BALLOON_STATIONS=[
-  {id:'cottonwood',region:'cottonwood',x:72,z:-72,label:'🎈 Cottonwood balloon field',stripe:['#e0553a','#f4e2c0']},
+  {id:'cottonwood',region:'cottonwood',x:62.3,z:-87.2,fixed:true,label:'🎈 Cottonwood balloon field',stripe:['#e0553a','#f4e2c0']},
   {id:'coyote',region:'coyote',x:-176,z:138,label:'🎈 Canyon balloon field',stripe:['#e8a13a','#3a6a9a']},
   {id:'hollowpeak',region:'hollowpeak',x:-116,z:-196,label:'🎈 Hollowpeak balloon field',stripe:['#7fb2e0','#f4f4f4']},
  ];
@@ -556,8 +556,9 @@ export function install(G){
      reach is nearest, so E at the door took off in a balloon. If nowhere within fifty metres
      is clear of every prompt, clear of the colliders is still better than the bare centre. */
   const offSteps=(x,z)=>W.things.every(t=>t.x==null||hyp(x,z,t.x,t.z)>(t.reach||3.2)+5.5)&&offCourse(x,z,9);
-  let at=findClear(st.x,st.z,4.5,50,offSteps);
-  if(!offSteps(at[0],at[1])||!clear(at[0],at[1],4.5))at=findClear(st.x,st.z,4.5,50,(x,z)=>offCourse(x,z,9));
+  // The Cottonwood field is part of the little fair (fair/place.mjs keeps trees off it), so it always stands in the same place.
+  let at=st.fixed?[st.x,st.z]:findClear(st.x,st.z,4.5,50,offSteps);
+  if(!st.fixed&&(!offSteps(at[0],at[1])||!clear(at[0],at[1],4.5)))at=findClear(st.x,st.z,4.5,50,(x,z)=>offCourse(x,z,9));
   st.x=at[0];st.z=at[1];PLACED.push({id:'balloon:'+st.id,x:st.x,z:st.z,need:9});
   g.position.set(st.x,groundH(st.x,st.z),st.z);scene.add(g);W.followCamera.register(g);
   labelAt(g,st.label,14.0);

@@ -4,23 +4,23 @@
   "sources": [
     {
       "file": "assets/npc-characters.js",
-      "sha256": "9c666f24d129f5b74d124e5c2276cf54e0bfd43f039c6a7f8cdd9f826b5388a4"
+      "sha256": "5f06dcfd1b36fc27408935f2dbd73b8c711831725eeda6b88a31321b48abb584"
     },
     {
       "file": "assets/resident-library.js",
-      "sha256": "812433a143c7e15eb50cb2944c55ec6653ae58d258c0821b96a54cb26c318ba8"
+      "sha256": "713854626d9be0f95c3e1f736962f1455bd5029abf2b18290e2234d1f310348b"
     },
     {
       "file": "assets/resident-cast.js",
-      "sha256": "af2d1bb84dd1f3c69566393de3c221ed5aebd73cd0028830e7633b1095f0cd87"
+      "sha256": "71728bf99d395e934e91eda07a59895a834fe28914adf222ccb241bc89560145"
     },
     {
       "file": "assets/resident-props.js",
-      "sha256": "b0763f47c12091a2289679cc3f9ac61c4225f3dee476ad463af244a0bfca617d"
+      "sha256": "4bc6b24ae084c6d9302d99b7a120602a3aaf26586aa8535e27de54f630846e2c"
     },
     {
       "file": "tools/asset-gen/residents/residents.json",
-      "sha256": "a1aff2fa93a03d903b1cb3ba7e648aedab13035128e1282cb287704c71b87cd9"
+      "sha256": "f0a53af2c0b3166f664e4bdde17aa61992b5a8c4b90c707e63a1f16a7b3ca3dc"
     },
     {
       "file": "assets/models/residents/motion-f.bin",
@@ -1749,6 +1749,178 @@
           "file": "qo_juno-normals.png",
           "bytes": 122336,
           "sha256": "5e7203fd4345f5eb960e53f9982e3d1f99f76474788d0dc9e1d02961f583b0da"
+        }
+      }
+    },
+    {
+      "id": "fr_corin",
+      "appearance": {
+        "body": "f",
+        "outfit": "canvas",
+        "hairStyle": "bun",
+        "hair": "#8a4b30",
+        "skin": "#e1b496",
+        "eyes": "hazel",
+        "shirt": "#3c6b52",
+        "pants": "#625548",
+        "scale": 1.01,
+        "resident": "fr_corin",
+        "revision": "5c691af0",
+        "helmet": "none",
+        "boots": "#49382b",
+        "eyewear": "none",
+        "earrings": "none",
+        "neckwear": "none"
+      },
+      "width": 1.35,
+      "height": 2.2,
+      "bottom": -0.055,
+      "poses": 3,
+      "views": 8,
+      "tile": [
+        64,
+        128
+      ],
+      "maxEdgeAlpha": 0,
+      "files": {
+        "albedo": {
+          "file": "fr_corin-albedo.png",
+          "bytes": 132392,
+          "sha256": "c0aedb5b3bccde5591c7de38213587587986c81624cef08f9bdb8a46a86add06"
+        },
+        "normals": {
+          "file": "fr_corin-normals.png",
+          "bytes": 145137,
+          "sha256": "768c08ccce99682d812b4028ac295e48132c49ba6c83d6920c019f2ac8a590d7"
+        }
+      }
+    },
+    {
+      "id": "fr_tilda",
+      "appearance": {
+        "body": "m",
+        "outfit": "western",
+        "hairStyle": "crop",
+        "hair": "#8a4b30",
+        "skin": "#e1b496",
+        "eyes": "brown",
+        "shirt": "#a5382f",
+        "pants": "#625548",
+        "scale": 1,
+        "resident": "fr_tilda",
+        "revision": "f83520d6",
+        "helmet": "none",
+        "boots": "#49382b",
+        "eyewear": "none",
+        "earrings": "none",
+        "neckwear": "none"
+      },
+      "width": 1.35,
+      "height": 2.2,
+      "bottom": -0.055,
+      "poses": 3,
+      "views": 8,
+      "tile": [
+        64,
+        128
+      ],
+      "maxEdgeAlpha": 0,
+      "files": {
+        "albedo": {
+          "file": "fr_tilda-albedo.png",
+          "bytes": 109088,
+          "sha256": "e097097bad41b86f408dbd5c11a4dee03e22e6a5d45cacc139bae6536f2fd221"
+        },
+        "normals": {
+          "file": "fr_tilda-normals.png",
+          "bytes": 118278,
+          "sha256": "e00d4834e191d5e66fc6ebfd1622241ff9b7f8db7ec9db0c4759def04db4e726"
+        }
+      }
+    },
+    {
+      "id": "fr_merle",
+      "appearance": {
+        "body": "f",
+        "outfit": "canvas",
+        "hairStyle": "bun",
+        "hair": "#8a4b30",
+        "skin": "#e1b496",
+        "eyes": "hazel",
+        "shirt": "#2f5f86",
+        "pants": "#625548",
+        "scale": 0.99,
+        "resident": "fr_merle",
+        "revision": "5f6c5233",
+        "helmet": "none",
+        "boots": "#49382b",
+        "eyewear": "none",
+        "earrings": "none",
+        "neckwear": "none"
+      },
+      "width": 1.35,
+      "height": 2.2,
+      "bottom": -0.055,
+      "poses": 3,
+      "views": 8,
+      "tile": [
+        64,
+        128
+      ],
+      "maxEdgeAlpha": 0,
+      "files": {
+        "albedo": {
+          "file": "fr_merle-albedo.png",
+          "bytes": 108291,
+          "sha256": "adbbda664818f47a6019f48bd1518d0a48fba1b93f47c926290e28264a875b0b"
+        },
+        "normals": {
+          "file": "fr_merle-normals.png",
+          "bytes": 120440,
+          "sha256": "ff4ca3f6d8707f270373f0ab047203ea2e28b914d98ffec5808b1d3afe32471b"
+        }
+      }
+    },
+    {
+      "id": "fr_anselm",
+      "appearance": {
+        "body": "m",
+        "outfit": "western",
+        "hairStyle": "crop",
+        "hair": "#b49c72",
+        "skin": "#956347",
+        "eyes": "green",
+        "shirt": "#b98432",
+        "pants": "#625548",
+        "scale": 0.98,
+        "resident": "fr_anselm",
+        "revision": "a4b5878f",
+        "helmet": "none",
+        "boots": "#49382b",
+        "eyewear": "none",
+        "earrings": "none",
+        "neckwear": "none"
+      },
+      "width": 1.35,
+      "height": 2.2,
+      "bottom": -0.055,
+      "poses": 3,
+      "views": 8,
+      "tile": [
+        64,
+        128
+      ],
+      "maxEdgeAlpha": 0,
+      "files": {
+        "albedo": {
+          "file": "fr_anselm-albedo.png",
+          "bytes": 118682,
+          "sha256": "3d3a63f46ac781d8e0f64fbc2079e9d0db77f93c9845e974e73aaab3921fceee"
+        },
+        "normals": {
+          "file": "fr_anselm-normals.png",
+          "bytes": 136197,
+          "sha256": "f0f7acaea6fba931cf7ff35d355a6a6ae85f387829c871b73e9ec23df3cf1724"
         }
       }
     }

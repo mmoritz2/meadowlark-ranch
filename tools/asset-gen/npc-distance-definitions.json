@@ -157,7 +157,7 @@
   },
   {
     "id": "hp_bjorn",
-    "name": "Bj\u00f8rn",
+    "name": "Bjørn",
     "shirt": "#4a6a8a",
     "folk": true
   },
@@ -237,6 +237,30 @@
     "id": "qo_juno",
     "name": "Juno",
     "shirt": "#c9a86a",
+    "folk": true
+  },
+  {
+    "id": "fr_corin",
+    "name": "Corin",
+    "shirt": "#3c6b52",
+    "folk": true
+  },
+  {
+    "id": "fr_tilda",
+    "name": "Tilda",
+    "shirt": "#a5382f",
+    "folk": true
+  },
+  {
+    "id": "fr_merle",
+    "name": "Merle",
+    "shirt": "#2f5f86",
+    "folk": true
+  },
+  {
+    "id": "fr_anselm",
+    "name": "Anselm",
+    "shirt": "#b98432",
     "folk": true
   }
 ]

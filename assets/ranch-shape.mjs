@@ -23,7 +23,7 @@
 import {publicName} from './safe-names.mjs?v=safe-chat-2';
 import {TACK_PIECES} from './tack-collection.mjs?v=tack-summon-20261007';
 import {JOURNEY_CHAPTERS,journeyGearId} from './features/rider-journey-rules.mjs?v=rider-journey-1';
-import {BOUTIQUE,wearSlot} from './boutique-catalog.mjs?v=sky-flights-1';
+import {BOUTIQUE,wearSlot} from './boutique-catalog.mjs?v=fair-1';
 import {TALE,SCARVES,COATS,FEARS} from './foal-tale-rules.mjs?v=foal-tale-1';
 import {IDS as LAND_IDS} from './keepsake/plan.mjs?v=1';
 import {ISLES as SKY_ISLES,FEATHERS as SKY_FEATHERS} from './sky-isles/plan.mjs?v=sky-flights-1';
@@ -277,6 +277,7 @@ export const RANCH=obj({
  newYear:obj({y:int(99),wish:one(WISHES.map(w=>w.id)),at:num(99900000),done:int(99)}),        // the year Wick has written for, the wish and where it began (new-year/plan.mjs)
  skyIsles:obj({up:int(999),seen:map(one(SKY_ISLES.map(i=>i.id)),yes),feathers:map(one(SKY_FEATHERS.map(f=>f.id)),yes),mare:yes}),        // the islands above the clouds: how often, which ones, which feathers (sky-isles/plan.mjs)
  moonLamp:obj({seen:yes,lit:yes,mare:yes}),        // the old lamp on the meadow: read, lit, and whether she came (moon-lamp/plan.mjs)
+ fair:obj({v:int(1),best:obj({shoes:int(15),rings:int(24),ducks:int(60),pony:int(15)}),prize:int(1)}),        // the little fair: the best round at each stall and the hat (fair/plan.mjs)
  goldBowl:obj({read:yes,lake:yes,hill:yes,keep:yes,arch:yes,snow:yes,mill:yes,whole:yes,mare:yes}),        // the black bowl: the note, its six pieces, mended, and whether Goldseam came (gold-bowl/plan.mjs)
  skies:obj({mare:yes,stallion:yes,dusk:yes,dawn:yes,met:yes}),        // the mare of the evening and the stallion of the morning (two-skies/plan.mjs)
  cave:obj({seen:yes,ask:yes,been:yes,sung:yes,pony:yes,star:yes,night:yes}),        // the old mine: what was found, sung and brought home (mine/song.mjs)

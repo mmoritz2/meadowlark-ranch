@@ -1,0 +1,26 @@
+/* What one hears at the little fair, made in code: iron on iron and on sand, wood on glass, tin and water, and from afternoon to night a
+   small barrel organ that plays a waltz of the game's own. */
+export const TUNE=(()=>{const A=[[0,'G4',1],[1,'B4',1],[2,'D5',1],[3,'E5',2],[5,'D5',1],[6,'C5',1],[7,'E5',1],[8,'G5',1],[9,'F#5',3],[12,'E5',1],[13,'C5',1],[14,'A4',1],[15,'D5',2],[17,'B4',1],[18,'A4',1],[19,'B4',1],[20,'C5',1],[21,'D5',3]],
+ B=[[24,'G4',1],[25,'B4',1],[26,'D5',1],[27,'E5',2],[29,'G5',1],[30,'F#5',1],[31,'E5',1],[32,'D5',1],[33,'C5',2],[35,'E5',1],[36,'D5',1],[37,'B4',1],[38,'G4',1],[39,'A4',1],[40,'C5',1],[41,'F#4',1],[42,'G4',3],[45,'G4',2]];
+ const bars=['G','C','C','D','A','G','D','D','G','C','D','C','G','D','G','G'],CH={G:['G2','B3','D4'],C:['C3','C4','E4'],D:['D3','C4','F#4'],A:['A2','C4','E4']},low=bars.flatMap((c,i)=>[[i*3,CH[c][0],.9],[i*3+1,CH[c][1],.5],[i*3+1,CH[c][2],.5],[i*3+2,CH[c][1],.5],[i*3+2,CH[c][2],.5]]);return Object.freeze({long:48,beat:.36,high:[...A,...B],low});})();
+const STEP={C:-9,'C#':-8,D:-7,'D#':-6,E:-5,F:-4,'F#':-3,G:-2,'G#':-1,A:0,'A#':1,B:2};
+export const tone=n=>440*2**((STEP[n.slice(0,-1)]+(+n.at(-1)-4)*12)/12);
+export function createSounds(G){
+ let hiss=null,organ=null,at=0,idx=0;const ctx=()=>{try{const c=G.audio?.ctx?.();return c&&c.state==='running'?c:null;}catch{return null;}},loud=()=>G.audio?.muted?.()?0:Math.max(0,Math.min(1,G.audio?.vol?.()??.6));
+ const noise=c=>{if(hiss?.c!==c){const b=c.createBuffer(1,c.sampleRate,c.sampleRate),d=b.getChannelData(0);let s=77;for(let i=0;i<d.length;i++){s=s*48271%2147483647;d[i]=s/1073741823.5-1;}hiss={c,b};}return hiss.b;};
+ function puff(f,q,v,sec,type='bandpass',to=f){const c=ctx(),l=loud()*v;if(!c||l<.002)return;const t=c.currentTime,s=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain();s.buffer=noise(c);s.loop=true;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);b.frequency.exponentialRampToValueAtTime(Math.max(40,to),t+sec);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(l,t+Math.min(.012,sec*.2));g.gain.exponentialRampToValueAtTime(.0002,t+sec);s.connect(b).connect(g).connect(c.destination);s.start(t,Math.random()*.5);s.stop(t+sec+.02);}
+ /** something hard that rings: partials that are not a chord */
+ function ring(list,v,late=0){const c=ctx(),l=loud()*v;if(!c||l<.002)return;const t=c.currentTime+late;for(const [f,a,sec]of list){const o=c.createOscillator(),g=c.createGain();o.frequency.value=f*(1+(Math.random()-.5)*.012);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(l*a,t+.002);g.gain.exponentialRampToValueAtTime(.0002,t+sec);o.connect(g).connect(c.destination);o.start(t);o.stop(t+sec+.02);}}
+ const IRON=[[1180,1,.55],[2740,.6,.38],[4310,.35,.24],[6120,.2,.14]],GLASS=[[2350,1,.30],[5180,.5,.18],[7900,.22,.09]];
+ const HIT={thud:()=>{puff(190,.8,.55,.16,'lowpass',80);puff(2400,.7,.10,.10);},clink:()=>{ring(IRON,.11);puff(3000,2,.08,.03);},ring:()=>{ring(IRON.map(([f,a,s])=>[f*.84,a,s*2.2]),.16);ring(IRON,.07,.11);ring(IRON,.04,.20);},
+  glass:()=>{ring(GLASS,.10);puff(900,2,.16,.04);},catch:()=>{ring(GLASS.map(([f,a,s])=>[f*.8,a,s*1.3]),.07);for(const d of[.06,.13,.19])ring([[880,.8,.05],[1720,.4,.04]],.07,d);},wood:()=>{ring([[520,1,.07],[1130,.6,.05]],.20);puff(700,1.4,.16,.05);},splash:()=>{puff(900,.9,.20,.22,'bandpass',2100);},tape:()=>{puff(2600,1.2,.16,.13,'bandpass',4200);},tick:()=>ring([[2100,1,.02]],.05)};
+ /** one pipe of the organ: two reeds a hair apart, with the breath of the bellows in them */
+ function pipe(f,sec,v,c,out,t){const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.025);g.gain.setValueAtTime(v,t+Math.max(.03,sec-.05));g.gain.linearRampToValueAtTime(0,t+sec);g.connect(out);for(const [k,a,type]of[[1,.62,'triangle'],[2.004,.25,'sine'],[3.01,.10,'sine'],[.997,.30,'triangle']]){const o=c.createOscillator(),h=c.createGain();o.type=type;o.frequency.value=f*k;h.gain.value=a;o.connect(h).connect(g);o.start(t);o.stop(t+sec+.02);}}
+ return{hit(k,id){if(k==='catch'&&id==='ducks'){ring(GLASS.map(([f,a,s])=>[f*.6,a,s]),.06);puff(1300,1.1,.10,.10);}else HIT[k]?.();},swish:v=>puff(500,.8,.10*v,.26,'bandpass',1500),
+  good(n){const f=[523.25,659.25,783.99,1046.5];for(let i=0;i<=Math.min(3,n);i++)G.beep?.(f[i],f[i]*1.001,.5,'triangle',.032,i*.09);},
+  /** near: how many metres away the fair is; on: whether the organ plays now */
+  tick(dt,near,on){const c=ctx(),v=on?Math.max(0,1-near/46)**1.7*loud()*.085:0;if(!c){organ=null;return;}if(!organ||organ.c!==c){if(!(v>.0004))return;const g=c.createGain(),b=c.createBiquadFilter();b.type='lowpass';b.frequency.value=2600;g.gain.value=0;g.connect(b).connect(c.destination);organ={c,g};at=c.currentTime+.15;idx=0;}
+   organ.g.gain.setTargetAtTime(v,c.currentTime,.4);if(!(v>.0004)){if(at<c.currentTime)at=c.currentTime+.3;return;}if(at<c.currentTime-.5)at=c.currentTime+.1;
+   // half a second ahead, beat by beat; after each round it rests for two bars
+   while(at<c.currentTime+.5){const k=idx%(TUNE.long+6);for(const [b,n,l]of TUNE.high)if(b===k)pipe(tone(n),l*TUNE.beat*.94,.50,c,organ.g,at);for(const [b,n,l]of TUNE.low)if(b===k)pipe(tone(n),l*TUNE.beat*.9,.22,c,organ.g,at);at+=TUNE.beat;idx++;}}};
+}

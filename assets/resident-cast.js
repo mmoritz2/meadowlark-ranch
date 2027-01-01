@@ -48,6 +48,10 @@ export const RESIDENT_CAST={
  rr_finn:{avatar:'male-adult-02',body:'m',look:'rr_finn',scale:0.98,hat:['helmet','#d8dce0','#39424f'],revision:'d53ec12e'},
  rr_linus:{avatar:'wood-male-01',body:'m',look:'rr_linus',hat:['helmet','#26361f','#8fbf5f'],revision:'28689ebd'},
  rr_noor:{avatar:'female-adult-04-hat',body:'f',look:'rr_noor',hat:['helmet','#15302f','#c23a3a'],revision:'bd1de3ef'},
+ fr_corin:{avatar:'wood-male-01',body:'m',look:'fr_corin',scale:1.01,hat:['flat','#7a6a4c','#584a34'],revision:'5c691af0'},
+ fr_tilda:{avatar:'female-adult-17-hat',body:'f',look:'fr_tilda',hat:['straw','#e3cd98','#a5382f'],revision:'f83520d6'},
+ fr_merle:{avatar:'female-adult-07-hat',body:'f',look:'fr_merle',scale:0.99,hat:['straw','#d9c18a','#2f5f86'],revision:'5f6c5233'},
+ fr_anselm:{avatar:'male-adult-14',body:'m',look:'fr_anselm',scale:0.98,hat:['felt','#6b4f30','#3a2a1a'],revision:'a4b5878f'},
 };
 const EXTRAS=['cw_pim','cw_rosa','qo_perrin','marta','qa_sten','posy','cc_dusty','qa_ruda'];
 /* A resident added later is given somebody else's looks rather than none. */

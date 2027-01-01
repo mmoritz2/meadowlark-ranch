@@ -46,5 +46,9 @@
  "rr_vera":{"avatar":"Female_Adult_07_Hat","ops":[["brows",".4"],["hairpulled","#2a1a14"],["skin","#a06a48"],["jacket","#8f1f24"],["scarf","#efe6d4"],["neckline","#efe6d4"],["jeans","#d9cfb8"]],"hat":["helmet","#1f1a1c","#a8262c"]},
  "rr_finn":{"avatar":"Male_Adult_02","ops":[["shirt","#c4ccd6"],["legs","#39424f"]],"hat":["helmet","#d8dce0","#39424f"],"scale":0.98},
  "rr_linus":{"avatar":"Wood_Male_01","ops":[["hair","#3a2a1e"],["skin","#c08a68"],["beard","#4a3424"],["shirt","#4c7a3e"]],"hat":["helmet","#26361f","#8fbf5f"]},
- "rr_noor":{"avatar":"Female_Adult_04_Hat","ops":[["hairup","#1f1814"],["brows",".5"],["skin","#875a3c"],["neckline","#e6dcc6"],["jacket","#1f4a48"],["jeans","#8f8266"]],"hat":["helmet","#15302f","#c23a3a"]}
+ "rr_noor":{"avatar":"Female_Adult_04_Hat","ops":[["hairup","#1f1814"],["brows",".5"],["skin","#875a3c"],["neckline","#e6dcc6"],["jacket","#1f4a48"],["jeans","#8f8266"]],"hat":["helmet","#15302f","#c23a3a"]},
+ "fr_corin":{"avatar":"Wood_Male_01","ops":[["hair","#7d4422"],["skin","#c08a68"],["beard","#6e3a20"],["shirt","#3c6b52"]],"hat":["flat","#7a6a4c","#584a34"],"scale":1.01},
+ "fr_tilda":{"avatar":"Female_Adult_17_Hat","ops":[["hairup","#a57a48"],["brows",".3"],["neckline","#f1e6d2"],["shirt","#a5382f"]],"hat":["straw","#e3cd98","#a5382f"]},
+ "fr_merle":{"avatar":"Female_Adult_07_Hat","ops":[["creases",".9"],["hairpulled","#9a948a"],["skin","#8a5c3e"],["jacket","#2f5f86"],["scarf","#f1e6d2"],["neckline","#f1e6d2"]],"hat":["straw","#d9c18a","#2f5f86"],"scale":0.99},
+ "fr_anselm":{"avatar":"Male_Adult_14","ops":[["hair14","#c4c0b7"],["beardof:Male_Adult_12","#b4b0a6"],["skin","#b98560"],["shirt","#b98432"],["legs","#4f4437"]],"hat":["felt","#6b4f30","#3a2a1a"],"scale":0.98}
 }

@@ -235,6 +235,7 @@ export const BOUTIQUE=Object.freeze([
 ]);
 /* Given, never sold: these are worn like everything else, but no shelf of the shop holds them. from: how one gets it. */
 export const GIFT_WEAR=Object.freeze([
+ C('bq_hat_fair','horse','horse','Poppy straw hat','A fine pale straw hat with five red poppies and a green ribbon. Won with a steady hand, never bought.','Epic',0,{slot:'brow',make:'hat',hat:'straw',col:'#e6cb8c',col2:'#cda55a',col3:'#3c6b52',deco:'poppies',gift:'four red rosettes at the little fair in Cottonwood'}),
  C('bq_bags_post','horse','horse','Red post bag','Ada\'s own post bag, red leather with a brass star. For the kindest letters in the valley.','Rare',0,{slot:'bags',make:'saddlebags',wide:true,col:'#8e2f27',col2:'#4d1512',metal:'#d0a550',deco:'star',gift:'a gift on Letter Day'}),
  C('bq_bags_tallpost','horse','horse','The tall post','Two canvas bags and three small parcels, tied so well that they never fall off again. For the best post riders of the valley.','Epic',0,{slot:'bags',make:'saddlebags',wide:true,fabric:'canvas',col:'#b9a47a',col2:'#5b3a22',flap:'#7a4a2b',metal:'#d0a550',gift:'the last of the forty gifts on Ride days',
   parcels:[{w:.27,h:.115,d:.20,col:'#b98d5c',turn:.10},{w:.215,h:.092,d:.165,col:'#4f7fa8',turn:-.16,ribbon:'#f3e4c2',x:.008},{w:.135,h:.075,d:.115,col:'#f4ecdc',turn:.28,ribbon:'#b8322f',x:-.006}]}),

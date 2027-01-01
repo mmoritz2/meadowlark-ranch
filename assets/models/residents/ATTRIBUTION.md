@@ -8,7 +8,7 @@ Everything in this folder is adapted from the **Microsoft Rocketbox Avatar Libra
 - Citation the authors ask researchers to use: Gonzalez-Franco et al., "The Rocketbox Library and the Utility of Freely Available Rigged Avatars", Frontiers in Virtual Reality, 2020.
 
 [provenance.json](provenance.json) lists all 209 source files used, with upstream path, size and SHA-256. The
-108 shipped files total 21.3 MB. No purchase, sign-in, game rip or Star Equestrian material is involved.
+112 shipped files total 22.2 MB. No purchase, sign-in, game rip or Star Equestrian material is involved.
 
 ## What Meadowlark changed
 
@@ -33,14 +33,14 @@ The build scripts are in `tools/asset-gen/residents/`.
 | Female_Adult_04 | ilse |
 | Female_Adult_04, hair tucked under a hat | qf_sanna, rr_maren, rr_noor |
 | Female_Adult_05 | cw_rosa |
-| Female_Adult_07, hair tucked under a hat | bea, qo_juno, rr_vera |
+| Female_Adult_07, hair tucked under a hat | bea, qo_juno, rr_vera, fr_merle |
 | Female_Adult_08 | rosa, nell |
 | Female_Adult_09 head and jacket + Female_Adult_07 | june |
 | Female_Adult_11 | ada |
 | Female_Adult_14 | qa_ruda |
 | Female_Adult_17 head + Female_Adult_14 | marta |
 | Female_Adult_15 | hesper |
-| Female_Adult_17, hair tucked under a hat | bf_hanne, rr_isla |
+| Female_Adult_17, hair tucked under a hat | bf_hanne, rr_isla, fr_tilda |
 | Female_Child_01 | bf_lotte, qw_nel |
 | Gardener_Male_01 | hollis, qw_bram |
 | Male_Adult_02 | tomas, rr_finn |
@@ -53,11 +53,12 @@ The build scripts are in `tools/asset-gen/residents/`.
 | Male_Adult_10 | cc_sol, qw_teiko |
 | Male_Adult_11 | cc_dusty |
 | Male_Adult_12 | bram |
-| Male_Adult_14 | otto, cw_ned, rr_arlo |
-| Wood_Male_01 | bf_kip, rr_linus |
+| Male_Adult_14 | otto, cw_ned, rr_arlo, fr_anselm |
+| Wood_Male_01 | bf_kip, rr_linus, fr_corin |
 
 The `rr_` people are the eight riders of the other ranches in the races (`assets/race-riders.mjs`). They have no distance
-pictures on purpose: they are only there while a race is on.
+pictures on purpose: they are only there while a race is on. The four `fr_` people keep the stalls of the little fair at
+Cottonwood (`assets/fair/place.mjs`).
 
 ## Licence
 

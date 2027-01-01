@@ -402,10 +402,10 @@ export function install(G){
  }
  /* Somebody else walks the parked horse to a place: {path:[{x,z}…], h, lift, done}. He goes there by himself, through
     whatever stands in the way if need be, and never takes longer than ten seconds; then he stands with his nose to h. */
- function lead(to){if(!ST.on||!ST.horse)return false;ST.call=null;ST.lead=to?{...to,path:[...to.path],t:0}:null;if(!to)ST.stood=null;return true;}
+ function lead(to){if(!ST.on||!ST.horse)return false;ST.call=null;ST.lead=to?{...to,path:[...to.path],end:to.path.at(-1),t:0}:null;if(!to)ST.stood=null;return true;}
  function leadTick(e,dt){
   const L=ST.lead;L.t+=dt;const last=L.path.length===1,p=L.path[0];
-  if(L.t>10){e.x=L.path.at(-1).x;e.z=L.path.at(-1).z;e.heading=L.h;e.speed=0;return leadDone(L);}
+  if(L.t>10){e.x=L.end.x;e.z=L.end.z;e.heading=L.h;e.speed=0;return leadDone(L);}
   if(!p){const d=angDiff(L.h-e.heading);e.heading+=clamp(d,-dt*1.8,dt*1.8);if(Math.abs(d)<.02&&e.speed<.15)leadDone(L);return Math.abs(d)>.12?.55:0;}
   const dx=p.x-e.x,dz=p.z-e.z,d=Math.hypot(dx,dz),way=Math.atan2(dx,dz),off=angDiff(way-e.heading);
   e.heading+=clamp(off,-dt*2.4,dt*2.4);const want=last?Math.min(1.7,.35+d*1.3):d>7?3.4:1.9,v=want*Math.max(.22,1-Math.abs(off)*.9),go=Math.min(d,v*dt);

@@ -58,7 +58,7 @@ test('resident bodies come first, follow distance, and fall back to the wardrobe
 });
 test('every resident in the world has a look, a body and textures on disk; strangers borrow one',()=>{
  const defs=JSON.parse(readFileSync(new URL('./asset-gen/npc-distance-definitions.json',import.meta.url))),dir=new URL('../assets/models/residents/',import.meta.url);
- assert.equal(defs.length,40);assert.equal(new Set(defs.map(d=>castFor(d).look)).size,40);
+ assert.equal(defs.length,44);assert.equal(new Set(defs.map(d=>castFor(d).look)).size,44);
  for(const d of defs){const c=RESIDENT_CAST[d.id];assert.ok(c,d.id);for(const f of [c.avatar+'.glb',c.avatar+'-nr.webp',c.look+'.webp','motion-'+c.body+'.bin'])assert.ok(existsSync(new URL(f,dir)),f);assert.equal(npcAppearance(d).resident,c.look);}
  assert.ok(castFor({id:'somebody-new'}).avatar);assert.deepEqual(castFor({id:'somebody-new'}),castFor({id:'somebody-new'}));
 });

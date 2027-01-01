@@ -2,7 +2,8 @@
 // Albedo and posed world normals keep distant residents responsive to live lighting.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),QA=require('../qa-platform.cjs');
 const root=path.resolve(__dirname,'../..'),dest=path.join(root,'assets/models/npc-distance');fs.mkdirSync(dest,{recursive:true});
-const defs=JSON.parse(fs.readFileSync(path.join(__dirname,'npc-distance-definitions.json')));
+// BAKE_ONLY=fr_corin,fr_tilda bakes those alone and leaves everybody else's pictures as they are.
+const only=(process.env.BAKE_ONLY||'').split(',').filter(Boolean),every=JSON.parse(fs.readFileSync(path.join(__dirname,'npc-distance-definitions.json'))),defs=only.length?every.filter(d=>only.includes(d.id)):every;
 (async()=>{const browser=await QA.chromium.launch({headless:true,args:QA.gpuArgs(['--mute-audio'])});try{
  const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/__npc_bake.html',r=>r.fulfill({contentType:'text/html',body:`<!doctype html><script type="importmap">{"imports":{"three":"/assets/vendor/three/build/three.module.js","three/addons/":"/assets/vendor/three/examples/jsm/"}}</script>`}));
@@ -38,8 +39,9 @@ const defs=JSON.parse(fs.readFileSync(path.join(__dirname,'npc-distance-definiti
    const images=atlases.map(a=>a.toDataURL());system.dispose();return{id:def.id,appearance:npcAppearance(def),width,height,bottom,poses,views:8,tile:[64,128],maxEdgeAlpha,images};
   };
  });
- const entries=[];for(const def of defs){const {images,...meta}=await page.evaluate(def=>bakeNPC(def),def);meta.files={};for(let i=0;i<2;i++){const kind=i?'normals':'albedo',file=def.id+'-'+kind+'.png',bytes=Buffer.from(images[i].split(',')[1],'base64');fs.writeFileSync(path.join(dest,file),bytes);meta.files[kind]={file,bytes:bytes.length,sha256:crypto.createHash('sha256').update(bytes).digest('hex')};}entries.push(meta);console.log(def.id,meta.poses,meta.maxEdgeAlpha);if(meta.maxEdgeAlpha>0)throw Error('Atlas clipping '+def.id);}
+ let entries=[];for(const def of defs){const {images,...meta}=await page.evaluate(def=>bakeNPC(def),def);meta.files={};for(let i=0;i<2;i++){const kind=i?'normals':'albedo',file=def.id+'-'+kind+'.png',bytes=Buffer.from(images[i].split(',')[1],'base64');fs.writeFileSync(path.join(dest,file),bytes);meta.files[kind]={file,bytes:bytes.length,sha256:crypto.createHash('sha256').update(bytes).digest('hex')};}entries.push(meta);console.log(def.id,meta.poses,meta.maxEdgeAlpha);if(meta.maxEdgeAlpha>0)throw Error('Atlas clipping '+def.id);}
  if(errors.length)throw Error(errors.join('\n'));
+ if(only.length){const kept=JSON.parse(fs.readFileSync(path.join(dest,'manifest.json'))).entries.filter(e=>!only.includes(e.id)),all=new Map([...kept,...entries].map(e=>[e.id,e]));entries=every.map(d=>all.get(d.id)).filter(Boolean);}
  const sources=['assets/npc-characters.js','assets/resident-library.js','assets/resident-cast.js','assets/resident-props.js','tools/asset-gen/residents/residents.json','assets/models/residents/motion-f.bin','assets/models/residents/motion-m.bin'].map(file=>({file,sha256:crypto.createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex')}));
  fs.writeFileSync(path.join(dest,'manifest.json'),JSON.stringify({version:1,source:'Microsoft Rocketbox Avatar Library bodies, textures and motion (MIT, Copyright (c) 2020 Microsoft) with original Meadowlark dyes, hats, scarves and badge.',sources,entries},null,2)+'\n');console.log('Baked',entries.length,'residents');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -3,7 +3,7 @@
    This helper never changes the interactable root, quest data, labels or collision geometry. */
 import {renderDetail} from './render-detail.mjs?v=render-detail-1';
 import {createGroundSupport} from './rider-ground-support.js?v=rider-fit74-20261010';
-import {castFor} from './resident-cast.js?v=race-riders-1';
+import {castFor} from './resident-cast.js?v=fair-1';
 import {GESTURES,createGestures} from './rider-gestures.mjs?v=1';
 import {residentHands} from './wave-back.mjs?v=1';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));

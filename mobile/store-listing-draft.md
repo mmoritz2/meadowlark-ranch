@@ -29,7 +29,7 @@ LOOK AFTER THEM YOURSELF
 Get down from the saddle. Hold out an apple and your horse takes it from your hand. Brush until the coat shines, lead your horse on a rope, or just stand together for a while. No horse here ever starves or gets ill because you were away.
 
 COMPETE
-17 events: show jumping, dressage, races and more. Practise your jumps first, then ride for a ribbon. On a show day your horse dances to music while you give the signs in step with the tune. On a ride day you bring the post round, carry sacks to the mill, or catch a runaway and find out who is missing it.
+17 events: show jumping, dressage, races and more. Practise your jumps first, then ride for a ribbon. On a show day your horse dances to music while you give the signs in step with the tune. On a ride day you bring the post round, carry sacks to the mill, or catch a runaway and find out who is missing it. And at the little fair behind the inn you throw horseshoes, fish for wooden ducks and find out what a pony weighs.
 
 Take your horse's picture in the photo studio: the valley holds still while you choose the pose, the light and the lens. Sixty pictures wait to be found for your six albums.
 
@@ -59,6 +59,7 @@ No ads. No chat with strangers. No real-money purchases. You can play without th
 | the old stones and the Shadow Clock | `assets/features/shadow-clock.js`, `assets/shadow-clock/rules.mjs`: five stones, five slabs, each shows a stone that still sleeps; the finished clock turns the day |
 | the round stone | `assets/features/old-mine.js`, `assets/mine/`: opens when the clock is whole; a painted hall, a lake under glow-worms, five stones that sing, a horse that lives nowhere else |
 | the photo studio | `assets/features/photo-studio.js`: poses, hour and weather, lens, looks, frames, stickers, six albums with ten pictures each; pictures stay on the device |
+| the little fair | `assets/features/fair.js`, `assets/fair/`: four games of skill at Cottonwood, free, no chance in them, rosettes paid once |
 | the three ride days | `assets/features/ride-days.js`: The Tall Post, The Mill Run, Steady Now |
 | more than 100 things to wear, 19 mane and 12 tail styles | the Market and Horse Style of the app edition (119 things) |
 | 20 kinds of pets | `PETS3` |

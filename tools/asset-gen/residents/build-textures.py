@@ -101,7 +101,7 @@ def body_op(a,name,target,cur,L):
     elif name in('shirt','coat'):
         w=np.maximum(R('arms','torso'),R('low'))*s*lit*(1-R('shoes'))
         if a=='Gardener_Male_01':w=np.maximum(w,R('legs')*(1-near(L,'#c99a2e',62)))*(1-near(L,'#9aa877',40)*rects(n,[(0,.8,1,1)]))*(np.hypot(L[...,1],L[...,2])>4)
-        if a=='Male_Adult_14':w=w*(1-near(L,'#3a1a12',30)*(y0>.7))
+        if a=='Male_Adult_14':w=w*(1-near(L,'#3a1a12',30)*(y0>.7)*ss(5,10,np.hypot(L[...,1],L[...,2])))   # the boots are brown, the shirt's shadows are grey
     elif name=='arms':w=R('arms')*(L[...,1]<4)*s
     else:raise SystemExit(f'{a}: unknown body region {name}')
     return dye(cur,gaussian_filter(np.clip(w,0,1),.8),target)
