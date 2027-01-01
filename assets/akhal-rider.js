@@ -1,7 +1,7 @@
 /* What the rider holds on to when the horse is the Akhal-Teke body: seat, stirrup treads, bit, and the reins from the
  * bit along the neck to her fists. The same names as native-rider.js, for a horse without hidden source tack. */
 import {ribbon} from './native-rider.js?v=mount-frame-reins-20261008';
-import {hangingPoint,underHand,swappedLock} from './akhal-hair.js?v=in-slices-1';
+import {hangingPoint,underHand,swappedLock} from './akhal-hair.js?v=crowns-1';
 import {atOnce} from './in-steps.mjs?v=1';
 
 /* Which points of the skin make the seat without a saddle, and which points of neck and mane the reins lie on. To find them

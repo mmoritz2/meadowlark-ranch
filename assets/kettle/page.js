@@ -1,7 +1,7 @@
 /* Marta's kitchen book: thirteen potions, what goes into each and where it grows. Rules and words: plan.mjs and potions.mjs;
    who opens it, cooks and keeps: features/kettle.js. The pictures were taken of the plants and bottles themselves. */
 import {PAGES,HERBS,page as pageOf,needs,count,canCook,basket,picture} from './plan.mjs?v=1';
-import {POTIONS} from './potions.mjs?v=1';
+import {POTIONS} from './potions.mjs?v=crowns-1';
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),FONT='Nunito,system-ui,sans-serif',BOOK='Georgia,"Iowan Old Style",serif';
 const TICK="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 12.5l3.7 3.7 7.3-8'/%3E%3C/svg%3E\")";
 const CSS=`

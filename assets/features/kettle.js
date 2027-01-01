@@ -4,7 +4,7 @@
    page.js. Herbs are taken out of the basket only when the brew is ready: whoever goes away in the middle has lost nothing.
    Save: s.brew (herbs known, pages cooked, the page one is looking for), s.items.herb_… */
 import * as K from '../kettle/plan.mjs?v=1';
-import {POTIONS} from '../kettle/potions.mjs?v=1';
+import {POTIONS} from '../kettle/potions.mjs?v=crowns-1';
 import {createSounds} from '../kettle/sounds.mjs?v=1';
 export const id='kettle';
 const CSS=`
@@ -27,7 +27,7 @@ export function install(G){
  /* ---- the plants, the place, the book: each is fetched when it is wanted ---- */
  const plants=()=>herbs?Promise.resolve(herbs):coming||=import('../kettle/herbs.js?v=1').then(h=>{herbs=h;patches=h.createPatches({G,onPick});return h;}).catch(e=>{failed++;console.warn('herbs',e);return null;}).finally(()=>{coming=null;});
  const place=()=>stage?.done?Promise.resolve(stage):placing||=Promise.all([plants(),import('../kettle/stage.js?v=in-slices-1')]).then(async([h,m])=>{if(!h)return null;where=m;still||=h.createLeafMaterial(T,await h.picture(T),{still:true});stage||=m.createStage({G});bits||=h.createPlants(T);await stage.load({herbs:bits,leaves:still});return stage;}).catch(e=>{failed++;console.warn('kettle',e);return null;}).finally(()=>{placing=null;});
- const book=()=>page?Promise.resolve(page):Promise.all([import('../kettle/page.js?v=1'),import('../shadow-clock/card.js?v=old-mine-1')]).then(([p,c])=>{card||=c.createCard({G,onAct});return page||=p.createPage({act});}).catch(e=>{console.warn('kettle book',e);return null;});
+ const book=()=>page?Promise.resolve(page):Promise.all([import('../kettle/page.js?v=crowns-1'),import('../shadow-clock/card.js?v=old-mine-1')]).then(([p,c])=>{card||=c.createCard({G,onAct});return page||=p.createPage({act});}).catch(e=>{console.warn('kettle book',e);return null;});
  let bits=null;
  // no grass grows through the fire and under the table, and the barley at the edge of the fields can be seen
  const cs=Math.cos(K.KETTLE.turn),sn=Math.sin(K.KETTLE.turn);let bare=false;

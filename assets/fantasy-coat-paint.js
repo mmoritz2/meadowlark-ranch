@@ -13,7 +13,7 @@
  * nose),  D  sculpted detail around 1,  uTime,  fres,  and writes  coat  (reflected colour, linear)
  * and  glow  (emitted light). */
 
-import {OWN_COATS,OWN_COAT_GLSL} from './own-magic-coats.js?v=goldseam-1';
+import {OWN_COATS,OWN_COAT_GLSL} from './own-magic-coats.js?v=crowns-1';
 
 export const FANTASY_PAINT_GLSL=`
 float fcH(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
