@@ -15,6 +15,7 @@ import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
 import {createWildBird} from './wild-birds.mjs?v=creatures-1';
 import {bodySteps,bodyWork,boundAnimal} from './animal-lod.mjs?v=in-slices-1';
 import {inSteps} from './in-steps.mjs?v=1';
+import {whenNear} from './when-near.mjs?v=1';
 
 const plain={sheen:null,sheenRoughness:null,sheenColor:null,clearcoat:null};   // a plainer, cheaper coat than a pet's
 /* laid over the shipped manifest, never written to it */
@@ -41,7 +42,7 @@ let seed=0x51ab7e3;
 function apart(run){const was=Math.random;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};try{return run();}finally{Math.random=was;}}
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
-export function installWildAnimals({THREE:T,W,camera,getQuality=()=>'high',library=null,paved=null,warm=null}={}){
+export function installWildAnimals({THREE:T,W,camera,getQuality=()=>'high',library=null,paved=null,warm=null,late=0}={}){
  if(!T||!W||!camera||!Array.isArray(W.critters))throw Error('Missing wild animal context');
  const counts={},entries=[],eyeAt=new T.Vector3(),frustum=new T.Frustum(),M=new T.Matrix4(),ball=new T.Sphere(),errors=[];let disposed=false,status='loading',clock=0;
  for(const c of W.critters){const K=KINDS[c.key];if(!K)continue;const n=counts[c.key]=(counts[c.key]||0)+1;
@@ -74,19 +75,22 @@ export function installWildAnimals({THREE:T,W,camera,getQuality=()=>'high',libra
   });
   e.body=I;
  }
- /* the birds are here at once; the others come one file after another while the loading picture is still up */
+ /* the birds are here at once; the others one kind after another, when somebody comes their way (when-near.mjs) */
  const pause=()=>new Promise(r=>setTimeout(r,0));
  const ready=(async()=>{
   for(const e of entries)if(e.K.bird)try{apart(()=>bird(e));}catch(x){errors.push(e.c.key+': '+x.message);}
-  let lib=library;
-  if(!lib){const manifestURL=new URL('./models/pets/manifest.json',import.meta.url),r=await patientFetch(manifestURL,{cache:'no-store'});if(!r.ok)throw Error('animal manifest HTTP '+r.status);
+  let lib=library,made=null;
+  const shop=()=>made||=(async()=>{if(lib)return lib;const manifestURL=new URL('./models/pets/manifest.json',import.meta.url),r=await patientFetch(manifestURL,{cache:'no-store'});if(!r.ok)throw Error('animal manifest HTTP '+r.status);
    const pets=Object.assign({},(await r.json()).pets,WILD_VARIANTS);
    for(const k in WILD_VARIANTS){const v=WILD_VARIANTS[k],own=v.skin?.eyes;if(!own)continue;let b=pets[v.base];while(b&&!b.skin?.eyes)b=pets[b.base];pets[k]={...v,skin:{...v.skin,eyes:{...b?.skin.eyes,...own}}};}   // where the eyes sit is the base model's
-   lib=apart(()=>createPetLibrary({THREE:T,GLTFLoader,clone,manifest:{pets},manifestURL,construct:apart}));}
-  for(const form of [...new Set(entries.filter(e=>!e.K.bird).map(e=>e.form))]){
-   try{const asset=await lib.load(form,{height:WILD_VARIANTS[form].fit.height}),skins=[];asset.scene.traverse(o=>{if(o.isMesh)skins.push(o.geometry);});for(const g of skins)await inSteps(bodyWork(T,g,[MIDDLE,FAR]),apart);if(disposed)return;for(const e of entries)if(e.form===form&&!e.K.bird){await pause();if(disposed)return;apart(()=>beast(e,lib,asset));}}
-   catch(x){errors.push(form+': '+(x?.message||x));}
-  }
+   return lib=apart(()=>createPetLibrary({THREE:T,GLTFLoader,clone,manifest:{pets},manifestURL,construct:apart}));})();
+  const at=new T.Vector3(),eye=()=>camera.getWorldPosition(at);let turn=Promise.resolve();
+  await Promise.all([...new Set(entries.filter(e=>!e.K.bird).map(e=>e.form))].map(async(form,i)=>{
+   await whenNear(()=>entries.filter(e=>e.form===form&&!e.K.bird).map(e=>e.c),eye,{late:late&&late+i*6000});
+   const before=turn;let done;turn=new Promise(ok=>{done=ok;});await before;   // one kind at a time
+   try{if(disposed)return;await shop();const asset=await lib.load(form,{height:WILD_VARIANTS[form].fit.height}),skins=[];asset.scene.traverse(o=>{if(o.isMesh)skins.push(o.geometry);});for(const g of skins)await inSteps(bodyWork(T,g,[MIDDLE,FAR]),apart);if(disposed)return;for(const e of entries)if(e.form===form&&!e.K.bird){await pause();if(disposed)return;apart(()=>beast(e,lib,asset));}}
+   catch(x){errors.push(form+': '+(x?.message||x));}finally{done();}
+  }));
  })().catch(x=>errors.push(String(x?.message||x))).then(()=>{if(!disposed){status=errors.length?'partial':'ready';if(errors.length)console.warn('Wild animals: '+errors.join('; '));}return handle;});
  const handle={entries,ready,get status(){return status;},get errors(){return errors;},
   update(dt){

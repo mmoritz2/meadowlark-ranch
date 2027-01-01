@@ -19,6 +19,7 @@
 import {makeNaturalTree} from '../vegetation.js?v=ranch-life-1';
 import {installHollowpeakGoats} from '../hollowpeak-wildlife.mjs?v=in-slices-1';
 import {installWildAnimals} from '../wild-animals.mjs?v=in-slices-1';
+import {smallMemory} from '../small-memory.mjs?v=yard-1';
 
 export const id='stats-progression';
 
@@ -336,8 +337,9 @@ export function install(G){
   W.CRITTER_DEFS.goat={size:1,gait:'walk4',speed:1.3,fleeR:8,fleeSpeed:7.5,spook:true};
   try{for(let i=0;i<3;i++)W.spawnCritter('coyote',-214,146,36);for(let i=0;i<3;i++)W.spawnCritter('goat',-168,-206,30);}catch(e){console.error('critters',e);}
  }
- try{W.hollowpeakGoats=installHollowpeakGoats({THREE,W,camera:G.camera,getQuality:()=>G.gfx.get()});}catch(error){console.warn('Hollowpeak goat models: '+error.message);}
- try{W.wildAnimals=installWildAnimals({THREE,W,camera:G.camera,getQuality:()=>G.gfx.get(),paved:(x,z)=>G.villageCourts?.contains(x,z),warm:o=>G.programWarmup?.soon?.(o,4000)});}catch(error){console.warn('Wild animals: '+error.message);}
+ const few=smallMemory();
+ try{W.hollowpeakGoats=installHollowpeakGoats({THREE,W,camera:G.camera,getQuality:()=>G.gfx.get(),warm:o=>G.programWarmup?.soon?.(o,4000),late:few?0:40000});}catch(error){console.warn('Hollowpeak goat models: '+error.message);}
+ try{W.wildAnimals=installWildAnimals({THREE,W,camera:G.camera,getQuality:()=>G.gfx.get(),paved:(x,z)=>G.villageCourts?.contains(x,z),warm:o=>G.programWarmup?.soon?.(o,4000),late:few?0:12000});}catch(error){console.warn('Wild animals: '+error.message);}
  let spookCd=0, spookT=0;
  G.on('ride',(RIDE,dt)=>{
   spookCd=Math.max(0,spookCd-dt);

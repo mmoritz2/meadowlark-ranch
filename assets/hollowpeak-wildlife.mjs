@@ -4,6 +4,7 @@ import {patientFetch} from './patient-fetch.mjs?v=1';
 import {createPetLibrary} from './pet-library.js?v=creatures-1';
 import {bodySteps,bodyWork,boundAnimal} from './animal-lod.mjs?v=in-slices-1';
 import {inSteps} from './in-steps.mjs?v=1';
+import {whenNear} from './when-near.mjs?v=1';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import {clone} from './vendor/three/examples/jsm/utils/SkeletonUtils.js';
 
@@ -45,7 +46,7 @@ function release(T,cache){
 }
 
 /** Only the exact pre-existing region-owned records are eligible. No actors are spawned. */
-export function installHollowpeakGoats({THREE:T,W,camera,getQuality=()=> 'high',loadOptions}={}){
+export function installHollowpeakGoats({THREE:T,W,camera,getQuality=()=> 'high',loadOptions,late=0,warm=null}={}){
  if(!T||!W||!camera||!Array.isArray(W.critters))throw Error('Missing Hollowpeak goat context');
  const previous=owners.get(W);if(previous&&!previous.disposed)return previous;
  const records=W.critters.filter(c=>c.key==='goat'&&c.home?.x===-168&&c.home?.z===-206&&c.home?.r===30);
@@ -110,10 +111,13 @@ export function installHollowpeakGoats({THREE:T,W,camera,getQuality=()=> 'high',
    I.model.traverse(o=>{if(o.isMesh)e.meshes.push({mesh:o,steps:bodySteps(T,o.geometry,[.022,.06])});});e.level=0;e.cast=true;boundAnimal(T,I.root,e.meshes.map(m=>m.mesh),HOLLOWPEAK_GOAT_HEIGHT,I.dims.len||1.3);
    e.old={body:p.body.visible,shadow:true,legs:p.legs.map(l=>l.visible)};p.body.visible=false;for(const leg of p.legs)leg.visible=false;
    e.removed=()=>retire(e);p.group.addEventListener('removed',e.removed);e.status='ready';
-  }});status='ready';return handle;}
+  }});
+  // the programs of their coats are ready before anybody sees them
+  const show=()=>{if(!disposed)status='ready';return handle;},warming=warm&&entries.map(e=>{e.anchor.visible=false;return Promise.resolve(warm(e.anchor)).catch(()=>{});});
+  return warming?Promise.all(warming).then(show):show();}
   catch(failure){for(const e of entries)retire(e);releaseOnce();status='failed';error=String(failure?.message||failure);return handle;}
  },failure=>{releaseOnce();if(!disposed){status='failed';error=String(failure?.message||failure);}return handle;}).then(settleReady);
  }
- beginLoad();   // behind the loading picture: read on the first ride up the pass it stopped the game for a second
+ whenNear(()=>records,()=>camera.getWorldPosition(construct(()=>new T.Vector3())),{reach:230,late}).then(beginLoad);   // in slices, long before they can be seen from the pass
  return handle;
 }
