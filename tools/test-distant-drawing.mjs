@@ -90,3 +90,23 @@ test('wings that can be seen keep the whole animal awake, and reach out of the b
  assert(r.root.cullSphere.radius>=6,'the wing tips count for the edge of the picture');
  feather.visible=false;w.tick(40);assert(!frustum(w).intersectsSphere(r.root.cullSphere),'without wings she sleeps');
 });
+/* ---------- a bundled thing that leaves its bundle ---------- */
+// Once it is no part of the bundle, nobody else draws it: no note of its own may keep the renderer away, not for one picture.
+const drawn=o=>{for(let p=o;p;p=p.parent)if(!p.visible||p.cullState&(1|2))return false;return true;},shaded=o=>{for(let p=o;p;p=p.parent)if(p.cullState&(4|8))return false;return true;};
+test('a thing that leaves its bundle is in the very next picture, and so is its shadow',()=>{
+ const stone=new T.MeshStandardMaterial({color:0x907050}),wood=new T.MeshStandardMaterial({color:0x604020});
+ const ways={
+  'it is moved':(w,o)=>{o.position.x+=.4;},
+  'its group is moved':(w,o)=>{o.parent.position.y+=.3;},
+  'it gets another material':(w,o)=>{o.material=wood;},
+  'it is put into another group':(w,o)=>{const g=new T.Group();w.scene.add(g);g.add(o);},
+  'it was hidden and is shown again':(w,o)=>{o.parent.visible=false;walks(w,3);o.parent.visible=true;},
+ };
+ for(const [how,change] of Object.entries(ways)){
+  const w=world();crowd(w);const all=[];for(let i=0;i<5;i++){const g=new T.Group(),m=new T.Mesh(new T.SphereGeometry(.6,8,6),stone);m.castShadow=m.receiveShadow=true;g.position.set(i*2-4,1,-14);g.add(m);w.scene.add(g);all.push(m);}
+  crowd(w);walks(w,16);const o=all[2];assert(all.every(m=>m.renderRecord?.entry?.baked),how+': all five are in one bundle first');assert(!drawn(o),'so none is drawn by itself');
+  change(w,o);
+  for(let i=0;i<40;i++){w.tick();if(o.renderRecord.entry?.baked)break;assert(drawn(o),how+': missing from picture '+(i+1));if(how!=='it gets another material'&&i<6)assert(shaded(o),how+': no shadow in picture '+(i+1));}
+  assert(all.filter(m=>m!==o).every(m=>m.renderRecord.entry?.baked),how+': the others stay where they are');
+ }
+});

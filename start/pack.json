@@ -1,8 +1,8 @@
 {
  "note": "made by tools/make-start-pack.mjs from ranch3d.html and the files below; make it again before every ship",
- "id": "b27116f98fd72311",
+ "id": "cff88c60906319a1",
  "files": [
-  "b27116f98fd72311.js",
+  "cff88c60906319a1.js",
   "part-22R7EA6L.js",
   "part-27ENNLB7.js",
   "part-2DXAC46P.js",
@@ -1148,7 +1148,7 @@
   "assets/world-horse-lod.mjs": "151f99d0c2195a28",
   "assets/world-instance-pools.mjs": "5e65149c62335031",
   "assets/world-photoscans.js": "9723fd6c4615217f",
-  "assets/world-render-batches.mjs": "9b044fd9d471d523",
+  "assets/world-render-batches.mjs": "7474a546e505bc27",
   "assets/world-render-views.mjs": "8a9b820935893ce2",
   "assets/world-rendering.js": "6dd33db1ccf128e7",
   "assets/world-riders.mjs": "9065840e0d16a7bb",

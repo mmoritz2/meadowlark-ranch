@@ -301,7 +301,8 @@ export function createWorldRenderBatches({THREE:T,scene,camera,renderer,quality=
  }
 
  /* ---------- membership ---------- */
- function markParents(o){for(let p=o.parent;p;p=p.parent)p.cullState&=~TREES;}
+ // What an object says about everything below it includes itself: that goes as well, or nobody would draw it until the walk comes by again.
+ function markParents(o){for(let p=o;p;p=p.parent)p.cullState&=~TREES;}
  const shown=o=>{for(let p=o;p;p=p.parent)if(!p.visible)return false;return true;};
  function valid(e){
   const o=e.mesh;
