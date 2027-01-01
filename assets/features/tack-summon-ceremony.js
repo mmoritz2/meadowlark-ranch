@@ -1,5 +1,5 @@
 import {TACK_SUMMON_COST,getTackSummonPool} from '../tack-summon.mjs?v=tack-ceremony-20261007';
-import {TACK_SLOTS,TACK_SLOT_LABELS} from '../tack-collection.mjs?v=tack-ceremony-20261007';
+import {TACK_SLOTS,TACK_SLOT_LABELS} from '../tack-collection.mjs?v=bench-1';
 import {createTackSummonShowcase} from '../tack-summon-showcase.js?v=tack-ceremony-20261007';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const TACK_STALL_ARRIVAL=Object.freeze({x:-27.5,z:-8.2,heading:0});

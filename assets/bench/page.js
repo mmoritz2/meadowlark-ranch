@@ -2,7 +2,7 @@
    choices: shape, leather, cloth, print, edge, metal, emblem. It knows nothing about the save: act(op, value) hears every button,
    and show(data) says what is there. Rules and words: assets/own-tack.mjs. */
 import * as O from '../own-tack.mjs?v=1';
-import {tackPieceSVG,motifs} from '../tack-collection-art.mjs?v=lookbook-1';
+import {tackPieceSVG,motifs} from '../tack-collection-art.mjs?v=bench-1';
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),FONT='Nunito,system-ui,sans-serif',BOOK='Georgia,"Iowan Old Style",serif';
 const line=(d,w=2)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
 const SLOT={saddle:['Saddle',line('<path d="M3 8c2-3 4-3 5-.6 1.600 3 6.400 3 8 .2C17 5.500 18 5 19 5.500M4.500 9.500c0 3 1 5 3 5.500l9-.3c2-.6 3-2.600 3-5.200M12 15v3M9.800 21h4.400l-.6-3h-3.200z"/>')],pad:['Pad',line('<path d="M4 6c5-2 11-2 16 0l1 11c-6 2-12 2-18 0zM12 4.600v13.800M6.500 9.500l3 3M9.500 9.500l-3 3M15 9.500l3 3M18 9.500l-3 3"/>')],bridle:['Bridle',line('<path d="M7 4h10l-1.500 9L14 19h-4l-1.500-6zM7.500 8h9M8.800 14.500h6.400"/><circle cx="8.500" cy="17" r="1.500"/><circle cx="15.500" cy="17" r="1.500"/>')],shoes:['Legs',line('<path d="M7 3h4v18H7zM14 3h4v18h-4zM7 7.500l4 1.500M7 12l4 1.500M7 16.500l4 1.500M14 7.500l4 1.500M14 12l4 1.500M14 16.500l4 1.500"/>')]};

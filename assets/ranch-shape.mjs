@@ -21,7 +21,7 @@
    place in the save gets a line in RANCH or HORSE, a new table gets a line in KINDS.
    Pure: no page, no storage. Runs in node. */
 import {publicName} from './safe-names.mjs?v=safe-chat-2';
-import {TACK_PIECES} from './tack-collection.mjs?v=tack-summon-20261007';
+import {TACK_PIECES} from './tack-collection.mjs?v=bench-1';
 import {ownTackPiece} from './own-tack.mjs?v=1';
 import {JOURNEY_CHAPTERS,journeyGearId} from './features/rider-journey-rules.mjs?v=rider-journey-1';
 import {BOUTIQUE,wearSlot} from './boutique-catalog.mjs?v=fair-1';

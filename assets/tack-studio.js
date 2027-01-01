@@ -4,7 +4,7 @@ import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {createBreedLibrary} from './breed-models.js?v=horse-surface-1';
 import {initGameHero,tickGameHero,startGameHeroJump,disposeMountedRig,getNativeHorseCapabilities,finishNativeHorseGrooms} from './game-hero-horse.js?v=horse-realism-20261020a-native-riding-locks-1-fast1';
 import {createTackCollection} from './tack-collection-models.js?v=horse-surface-1';
-import {TACK_COLLECTIONS,TACK_PIECES,TACK_SLOTS,getTackPiece} from './tack-collection.mjs?v=native-tack-optional-20261007';
+import {TACK_COLLECTIONS,TACK_PIECES,TACK_SLOTS,getTackPiece} from './tack-collection.mjs?v=bench-1';
 import {premiumTackSet} from './premium-tack.mjs';
 import {registerRosterPreviews} from './features/horse-roster.js?v=crowns-1';
 import {registerClubHorsePreviews} from './features/clubs-boards.js?v=photo-studio-1';

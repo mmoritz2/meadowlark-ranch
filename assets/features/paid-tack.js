@@ -1,4 +1,4 @@
-import {TACK_PIECES,getTackPiece} from '../tack-collection.mjs?v=native-tack-optional-20261007';
+import {TACK_PIECES,getTackPiece} from '../tack-collection.mjs?v=bench-1';
 import {setPaidTackVerifier} from '../paid-tack-access.mjs';
 export const id='paid-tack';
 const VERIFY_MS=120000;

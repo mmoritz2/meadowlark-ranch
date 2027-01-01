@@ -8,7 +8,7 @@ import {createWash} from '../wash-bay.mjs?v=hands-on-1';
 import {createRacks,RACKS} from '../ranch-racks.mjs?v=ranch-alive-1';
 import {createMusicBox} from '../music-box.mjs?v=ranch-alive-1';
 import {createRests} from '../ranch-rest.mjs?v=ranch-alive-1';
-import {TACK_PIECES,getTackPiece,ownedTackPiece} from '../tack-collection.mjs?v=tack-summon-20261007';
+import {TACK_PIECES,getTackPiece,ownedTackPiece} from '../tack-collection.mjs?v=bench-1';
 export const id='ranch-use';
 export function install(G){
  const {THREE}=G,W=G.world,RS=G.ranchSys,S=G.save,player=G.horse?.player;if(!THREE||!W?.things||!RS?.decorObjs||!player||!G.onFoot?.sit)return;

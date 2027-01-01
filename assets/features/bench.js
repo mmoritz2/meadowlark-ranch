@@ -7,7 +7,7 @@ import * as B from '../bench/plan.mjs?v=1';
 import * as O from '../own-tack.mjs?v=1';
 import {woolShape,woolMaterial} from '../bench/wool.js?v=1';
 import {HERBS,picture} from '../kettle/plan.mjs?v=1';
-import {equipTackPiece,unequipTackPiece} from '../tack-collection.mjs?v=tack-summon-20261007';
+import {equipTackPiece,unequipTackPiece} from '../tack-collection.mjs?v=bench-1';
 export const id='bench';
 const CSS=`#bnChip{position:fixed;left:50%;bottom:calc(19vh + env(safe-area-inset-bottom));z-index:9;transform:translate(-50%,14px);display:flex;align-items:center;gap:12px;width:max-content;max-width:min(430px,calc(100vw - 32px));box-sizing:border-box;padding:7px 20px 7px 9px;border-radius:20px;background:#fffbf0;color:#33241a;box-shadow:0 8px 30px rgba(20,28,14,.3);font:700 17px/1.3 Nunito,system-ui,sans-serif;opacity:0;pointer-events:none;transition:opacity .22s,transform .22s}#bnChip.on{opacity:1;transform:translate(-50%,0)}#bnChip svg{flex:none;width:54px;height:54px}#bnChip b{display:block;font:700 19px/1.2 Georgia,serif}#bnChip span span{color:#6b573f}body:is(.se-ov-open,.se-screen-open,.se-frame-open,.dialogue-open,.bn-page,.kt-page,.kt-stir,.freecam) #bnChip{visibility:hidden}
 @media(max-width:560px){#bnChip{bottom:calc(36vh + env(safe-area-inset-bottom))}}@media(max-height:500px){#bnChip{bottom:auto;top:calc(8px + env(safe-area-inset-top));left:calc(50% + 47px);max-width:min(376px,calc(100vw - 474px));transform:translate(-50%,-14px);font-size:15px;padding:4px 16px 4px 6px}#bnChip svg{width:42px;height:42px}#bnChip b{font-size:17px}}`;

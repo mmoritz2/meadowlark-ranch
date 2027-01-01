@@ -1,8 +1,8 @@
-import {installTackSummonCeremony} from './tack-summon-ceremony.js?v=pet-pals-1';
+import {installTackSummonCeremony} from './tack-summon-ceremony.js?v=bench-1';
 import {TACK_SUMMON_COST,TACK_SUMMON_POOL,getTackSummonPool,summonTackPiece} from '../tack-summon.mjs?v=tack-ceremony-20261007';
-import {TACK_SLOTS,TACK_SLOT_LABELS,getTackPiece,ownedTackPiece} from '../tack-collection.mjs?v=tack-ceremony-20261007';
-import {tackPieceSVG} from '../tack-collection-art.mjs?v=lookbook-1';
-import {tackPreviewURL} from './tack-collection.js?v=stall-menu-3';
+import {TACK_SLOTS,TACK_SLOT_LABELS,getTackPiece,ownedTackPiece} from '../tack-collection.mjs?v=bench-1';
+import {tackPieceSVG} from '../tack-collection-art.mjs?v=bench-1';
+import {tackPreviewURL} from './tack-collection.js?v=bench-1';
 import {installTackSummonStall} from './tack-summon-stall.js?v=pasture-passage-1';
 export const id='tack-summon';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -619,7 +619,7 @@ body.touch #stickZone{display:block}
   "./assets/features/world-quarters.js?v=ochre-windmill-camera-1": "./assets/features/world-quarters.js?v=valley-tales-3",
   "./assets/solid-collisions.js?v=solid-world-1": "./assets/solid-collisions.js?v=new-homes-1",
   "./assets/solid-collisions.js?v=snowpeak-boulder-contact-1": "./assets/solid-collisions.js?v=new-homes-1",
-  "./assets/features/on-foot.js?v=starter-tack-2-loon-lake-4": "./assets/features/on-foot.js?v=fair-1",
+  "./assets/features/on-foot.js?v=starter-tack-2-loon-lake-4": "./assets/features/on-foot.js?v=bench-1",
   "./assets/features/horse-roster.js?v=wild-bond-1-loon-lake-4": "./assets/features/horse-roster.js?v=crowns-1",
   "./assets/features/stats-progression.js?v=leafy-orchard-1": "./assets/features/stats-progression.js?v=light-1",
   "./assets/cold-woodland.mjs?v=cold-woodland-1-final-environment-1": "./assets/cold-woodland.mjs?v=valley-tales-3",
@@ -665,7 +665,7 @@ body.touch #stickZone{display:block}
   "./assets/native-horse-motion.js": "./assets/native-horse-motion.js?v=show-day-1",
   "./assets/native-horse-motion.js?v=runaway-native-lod-1-horse-surface-1": "./assets/native-horse-motion.js?v=show-day-1",
   "./assets/breed-models.js?v=horse-surface-1": "./assets/breed-models.js?v=merens-1",
-  "./assets/tack-collection-models.js?v=horse-surface-1": "./assets/tack-collection-models.js?v=light-1",
+  "./assets/tack-collection-models.js?v=horse-surface-1": "./assets/tack-collection-models.js?v=bench-1",
   "./assets/rider-ground-support.js?v=rider-fit74-20261010": "./assets/rider-ground-support.js?v=shared-boots-1",
   "./assets/world-horse-lod.mjs?v=horse-surface-1-fast1": "./assets/world-horse-lod.mjs?v=breeds-20261225",
   "./assets/pasture-lighting.mjs?v=grass-volume-1": "./assets/pasture-lighting.mjs?v=year-1",
@@ -721,7 +721,7 @@ body.touch #stickZone{display:block}
   "./assets/features/bond-personality-emotes.js?v=repairs-4": "./assets/features/bond-personality-emotes.js?v=rider-level-1",
   "./assets/features/market-summon-keys-pets.js?v=tack-ceremony-20261007": "./assets/features/market-summon-keys-pets.js?v=pet-pals-1",
   "./assets/island-medium-canopy.mjs?v=island-medium-canopy-1-countryside-vista-1": "./assets/island-medium-canopy.mjs?v=hollowpeak-connected-runtime-1",
-  "./assets/safe-wire.mjs?v=safe-chat-2": "./assets/safe-wire.mjs?v=keepsake-1",
+  "./assets/safe-wire.mjs?v=safe-chat-2": "./assets/safe-wire.mjs?v=bench-1",
   "./assets/deadwood-art.js?v=weathered-deadwood-1": "./assets/deadwood-art.js?v=quick-build-1",
   "./assets/vegetation.js?v=ranch-life-snow-1": "./assets/vegetation.js?v=goldseam-1",
   "./assets/vegetation.js?v=grounded-woodland-snow-1": "./assets/vegetation.js?v=goldseam-1-ranch",
@@ -770,7 +770,7 @@ import {POST_TRACKS} from './assets/ride-days/rounds.mjs?v=2';
 import {MILL_TRACKS} from './assets/ride-days/mill-course.mjs?v=1';
 import {STEADY_TRACKS} from './assets/ride-days/steady-way.mjs?v=1';
 import {HOB_TRACKS} from './assets/old-maps/plan.mjs?v=1';
-import {SHADOW_TRACKS,GLADES} from './assets/shadow-clock/rules.mjs?v=fair-1';
+import {SHADOW_TRACKS,GLADES} from './assets/shadow-clock/rules.mjs?v=bench-1';
 import {levelHomes,HOME_GLADES,MEADOW} from './assets/homes/plan.mjs?v=3';
 import {createMeadowlark} from './assets/homes/meadowlark.js?v=light-1';
 import {BACK_TRACKS} from './assets/race-together.mjs?v=1';
@@ -908,9 +908,9 @@ import {withBasicRidingTack,isBasicRidingTack} from './assets/basic-riding-tack.
 import {createTackCollection,cutTackAhead,pieceAlone} from './assets/tack-collection-models.js?v=horse-surface-1';
 import {createSlices} from './assets/work-slices.mjs?v=1';
 import {setHorseCoatDetail} from './assets/horse-coat-surface.js?v=coat-surface-1';
-import {getTackPiece,TACK_PIECES} from './assets/tack-collection.mjs?v=tack-summon-20261007';
+import {getTackPiece,TACK_PIECES} from './assets/tack-collection.mjs?v=bench-1';
 import {ownTackPiece} from './assets/own-tack.mjs?v=1';
-import {FEATURES} from './assets/features/index.js?v=read-aloud-1';
+import {FEATURES} from './assets/features/index.js?v=bench-1';
 import {COTTONWOOD_TRACKS,cottonwoodTrackDistance} from './assets/cottonwood-routes.mjs?v=cottonwood-post-1';
 import {paidVipUntil,refreshAccount} from './assets/commerce-client.js';
 import {createWorldHorseLOD} from './assets/world-horse-lod.mjs?v=horse-surface-1-fast1';
@@ -921,7 +921,7 @@ import {ROUNDUP_MODES,createRoundupFinish,saveRoundupFinish} from './assets/roun
 import {chooseRoundupApproach,chooseRoundupEscape,roundupPathClear} from './assets/roundup-approach.mjs?v=roundup-route-2';
 import {updateRoundupGuidance} from './assets/roundup-guidance.mjs?v=roundup-route-2';
 import {roundupPressure} from './assets/roundup-pressure.mjs?v=gentle-herd-1';
-import {createSafeWire,createWords,PUBLIC_ROOM} from './assets/safe-wire.mjs?v=keepsake-1';
+import {createSafeWire,createWords,PUBLIC_ROOM} from './assets/safe-wire.mjs?v=bench-1';
 import {createMakeRoom} from './assets/make-room.mjs?v=welcome-1';
 import {publicName,isPublicName,suggestName} from './assets/safe-names.mjs?v=safe-chat-2';
 import {createRiderNames,carryName} from './assets/rider-names.mjs?v=safe-chat-4';

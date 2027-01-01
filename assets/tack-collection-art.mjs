@@ -1,4 +1,4 @@
-import {getTackPiece} from './tack-collection.mjs?v=native-tack-optional-20261007';
+import {getTackPiece} from './tack-collection.mjs?v=bench-1';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Original vector product illustrations, drawn from the same authored design as the 3D fittings.
 export const motifs={

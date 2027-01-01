@@ -1,5 +1,5 @@
-import {TACK_COLLECTIONS,TACK_PIECES,TACK_SLOTS,TACK_SLOT_LABELS,getTackPiece,ownedTackPiece,tackPieceWearer,buyTackPiece,equipTackPiece,unequipTackPiece,equipTackCollection,unequipTackCollection} from '../tack-collection.mjs?v=tack-summon-20261007';
-import {tackPieceSVG} from '../tack-collection-art.mjs?v=lookbook-1';
+import {TACK_COLLECTIONS,TACK_PIECES,TACK_SLOTS,TACK_SLOT_LABELS,getTackPiece,ownedTackPiece,tackPieceWearer,buyTackPiece,equipTackPiece,unequipTackPiece,equipTackCollection,unequipTackCollection} from '../tack-collection.mjs?v=bench-1';
+import {tackPieceSVG} from '../tack-collection-art.mjs?v=bench-1';
 export const id='tack-collection';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PAGE_SIZE=12;
