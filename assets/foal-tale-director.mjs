@@ -7,7 +7,7 @@ import {TALE,DONE,CHAPTERS,chapterOf,bodyAt,notchesAt,nextStep,sanitizeTale,tale
 import {PLACES,STARTS,inValley,dist,STALL,stallFloor,HUT} from './foal-tale-places.mjs?v=foal-tale-1';
 import {WORDS,CARD,VERBS,NAMES} from './foal-tale-words.mjs?v=foal-tale-1';
 import {createTaleHands} from './tale-hands.mjs?v=foal-tale-1';
-import {createTaleUI} from './foal-tale-ui.mjs?v=foal-tale-1';
+import {createTaleUI} from './foal-tale-ui.mjs?v=read-aloud-1';
 import {createTaleSound} from './foal-tale-sound.mjs?v=foal-tale-1';
 import {createTaleProps} from './foal-tale-props.mjs?v=foal-tale-1';
 import {createFollower} from './foal-tale-follow.mjs?v=mill-run-1';

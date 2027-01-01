@@ -1,6 +1,6 @@
 /* The book of the valley tales: opens a tale when somebody asks for it or comes near its place, keeps the way sign,
    and turns the page when it has ended. */
-import {createStage} from './stage.js?v=valley-tales-3';
+import {createStage} from './stage.js?v=read-aloud-1';
 import {ABOUT,NAMES,UI,GATE,LETTER,KIP,TRACKS,BRIDGE,THIEF,BELL,STILL,PUNT} from './words.mjs?v=valley-tales-3';
 import * as gate from './gate.js?v=valley-tales-3';
 import * as letter from './letter.js?v=valley-tales-3';
