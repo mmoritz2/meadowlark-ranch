@@ -8,7 +8,7 @@
 import {patientFetch} from './patient-fetch.mjs?v=1';
 import {HORSE_SHAPED_DRAGONS,HORSE_SHAPED_DRAGONS_ON,DRAGON_HORSE_KEYS} from './dragon-horse-switch.js?v=dragon-family-1';
 export {HORSE_SHAPED_DRAGONS,DRAGON_HORSE_KEYS};
-import {createDragonHide,DRAGON_HORSE_PALETTES} from './dragon-horse-skin.js?v=dragon-family-1';
+import {createDragonHide,DRAGON_HORSE_PALETTES} from './dragon-horse-skin.js?v=swift-1';
 import {buildLeatherWings} from './leather-wings.js?v=dragon-akhal-1';
 import {tearParts} from './wing-tears.js?v=dragon-family-1';
 import {createFlightBody} from './dragon-flight-body.mjs?v=dragon-akhal-1';

@@ -4,7 +4,7 @@
  * (dhPart.x) and where on it it lies. The scales come from two pictures (tools/dragon-look draws them): which way the
  * surface leans, how far a dot is from the edge of its scale, and a tone of its own for every scale. Horn, plates and
  * skin are worked out here, so they stay sharp however near the camera comes. */
-import {FIRE_PARS,fireTerm,fireUniforms} from './dragon-breath.js?v=dragon-family-1';
+import {FIRE_PARS,fireTerm,fireUniforms} from './dragon-breath.js?v=swift-1';
 import {SHINE_PARS,SHINE_VERTEX_PARS,shineUniforms,shineVertex} from './coat-shine.mjs?v=1';
 import {TEAR_PARS,TEAR_SIDE,TEAR_VERTEX,WING_TEARS,tearShadow,wingTears} from './wing-tears.js?v=dragon-family-1';
 const NOISE=`float dhH(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
