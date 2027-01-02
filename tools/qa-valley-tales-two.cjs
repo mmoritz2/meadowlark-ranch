@@ -18,6 +18,8 @@ async function ready(){
    answers:mid(d)?[...d.querySelectorAll('[data-vt]')].map(mid):[],page:!!k?.S.ui.paged,dark:k?.S.ui.dark||0,rec:JSON.parse(JSON.stringify(V.rec)),kept:s?.tales||null,coins:s?.coins,gems:s?.gems,sign:k?.S.ui.signed||null,ctx:mid(c)&&c.classList.contains('on')?c.textContent:mid(c)?c.textContent:null,sets:k?.state.sets||{},people:Object.fromEntries(['ilse','tomas','cw_ned','bea','rosa'].map(i=>{const e=G.world.npcList.find(n=>n.def.id===i);return [i,e?{x:+e.g.position.x.toFixed(2),z:+e.g.position.z.toFixed(2),sit:e.sit||0,quiet:!!e.quiet}:null];}))};};});
 }
 const read=()=>page.evaluate(()=>__read());
+// on a double-gem weekend every gem counts twice, here too
+const gemsOf=n=>page.evaluate(n=>Math.round(n*__features.mul("gem",__features.save.fresh())),n);
 async function step(ms=100,n=1){let s;for(let i=0;i<n;i++){s=await page.evaluate(ms=>{__fast(ms);return __read();},ms);await page.waitForTimeout(8);}return s;}
 async function until(what,test,n=260){let s=await read();for(let i=0;i<n&&!test(s);i++)s=await step(100);ok(test(s),what,test(s)?undefined:s);return s;}
 async function tapAt(p){if(phone)await page.touchscreen.tap(p[0],p[1]);else await page.mouse.click(p[0],p[1]);await page.waitForTimeout(40);}
@@ -66,7 +68,7 @@ async function again(t,s0){
   await play([],{tag:'tracks-3'});s=await read();ok(s.rec.at.tracks==='back','it is Tomas\u2019 door',s.rec);s=await again2('tracks','back');
   await beside('tomas');await step(100,4);await use();seen=await play([0,0,1,0,0],{tag:'tracks-4'});s=await read();ok(s.rec.at.tracks==='path'&&seen.some(t=>/coward/.test(t)),'he tells why, and the horse can make a path',{rec:s.rec,seen});s=await again2('tracks','path');
   const A=places.ridge.ilse,B=places.ridge.tomas;await setDown(A[0]+(A[0]-B[0])*.35,A[1]+(A[1]-B[1])*.35,0);const v=[s.coins,s.gems],p=await ride([A,B,A,B],2.6,{near:.7});report.path=p.heard;ok(p.heard.some(t=>/A line/.test(t))&&p.heard.some(t=>/a track/.test(t)),'every time it is more of a path',p.heard);
-  s=await until('and then it is morning',q=>q.busy,80);seen=await play([],{tag:'tracks-5'});s=await read();ok(s.rec.done.tracks&&seen.includes('PAGE'),'they sit on the bench, and a page tells of it',s.rec);ok(s.coins-v[0]===350&&s.gems-v[1]===5,'350 coins and 5 gems, once',{v,now:[s.coins,s.gems]});report.morning=seen;
+  s=await until('and then it is morning',q=>q.busy,80);seen=await play([],{tag:'tracks-5'});s=await read();ok(s.rec.done.tracks&&seen.includes('PAGE'),'they sit on the bench, and a page tells of it',s.rec);ok(s.coins-v[0]===350&&s.gems-v[1]===await gemsOf(5),'350 coins and 5 gems, once',{v,now:[s.coins,s.gems]});report.morning=seen;
   s=await again2('tracks','done');await setDown(-60,-120,0,.32);await step(100,20);s=await read();ok(s.people.ilse.sit>.9&&s.people.tomas.sit>.9,'in the morning both sit there',s.people);await setDown(-143,-189,3.9,.32);await shot('tracks-6-bench');await setDown(-60,-120,0,.6);await step(100,20);s=await read();ok(!s.people.ilse.sit&&!s.people.tomas.sit,'and later they go about their work');
  }
  if(from!=='thief'){
@@ -75,7 +77,7 @@ async function again(t,s0){
   s=await again2('bridge','ride');ok(!s.sets.bridge?.up,'after loading again he waits at home');await setDown(20,-60,0);await beside('cw_ned');await step(100,4);await use();await play([0]);s=await until('and gets on again',q=>q.sets.bridge?.up,120);
   const mid=s.sets.bridge.mid,w=await ride([[24,-44],[24,40],[4,84],[0,mid-14]],8.4,{near:2.4,most:500});report.way=w.heard;ok(w.heard.length>=4,'he talks on the way',w.heard);ok(w.heard.some(t=>/teeth|hat|back/i.test(t)),'and does not like to gallop');
   const f=await ride([[0,mid+12]],7.5,{near:1.5});ok(!f.q.busy&&f.heard.some(t=>/Too fast/.test(t)),'too fast over the bump does not count',f.heard);await step(100,40);const v0=await read(),b=await ride([[0,mid-12]],2.2,{near:1});ok(b.q.busy,'slowly one feels it',{heard:b.heard,z:b.q.z});
-  if(!phone){await step(100,60);}seen=await play([0,0,0,0],{tag:'bridge-3'});s=await read();ok(s.rec.done.bridge&&seen.includes('PAGE'),'the name stands beside the other',s.rec);ok(s.coins-v0.coins===350&&s.gems-v0.gems===5,'350 coins and 5 gems, once',{was:[v0.coins,v0.gems],now:[s.coins,s.gems]});report.bridge=seen;
+  if(!phone){await step(100,60);}seen=await play([0,0,0,0],{tag:'bridge-3'});s=await read();ok(s.rec.done.bridge&&seen.includes('PAGE'),'the name stands beside the other',s.rec);ok(s.coins-v0.coins===350&&s.gems-v0.gems===await gemsOf(5),'350 coins and 5 gems, once',{was:[v0.coins,v0.gems],now:[s.coins,s.gems]});report.bridge=seen;
   s=await again2('bridge','done');await setDown(.4,mid-3,.4);s=await until('both names stay in the rail',q=>q.sets.bridge?.letters===3,120);ok(!s.sets.bridge.up,'and he is at home again');
  }
  {
@@ -88,7 +90,7 @@ async function again(t,s0){
   const near=await page.evaluate(()=>{const o=__features.scene.getObjectByName('Valley tale | raccoon');return o&&[o.position.x,o.position.z];});ok(!!near,'one can see it');await page.evaluate(([x,z])=>{const P=__features.horse.player;P.pos.x=x+1.5;P.pos.z=z+1.5;P.speed=0;},near);s=await step(100,8);ok(s.sets.thief.held,'too near, and it stops and looks round',{note:s.note,set:s.sets.thief});await shot('thief-4-near');
   for(let i=0;i<900;i++){s=await page.evaluate(()=>{const o=__features.scene.getObjectByName('Valley tale | raccoon').position,P=__features.horse.player,dx=o.x-P.pos.x,dz=o.z-P.pos.z,d=Math.hypot(dx,dz);if(d>9||d<7){P.pos.x=o.x-dx/d*8;P.pos.z=o.z-dz/d*8;}P.heading=Math.atan2(dx,dz);P.speed=0;__fast(100);return __read();});if(s.rec.at.thief==='den')break;}
   ok(s.rec.at.thief==='den','it leads to the old wagon',{l0,set:s.sets.thief,rec:s.rec});s=await again2('thief','den');const d=[C.wagon[0]+Math.cos(C.wagon[2])*4,C.wagon[1]-Math.sin(C.wagon[2])*4];await setDown(d[0],d[1],Math.atan2(C.wagon[0]-d[0],C.wagon[1]-d[1]));s=await until('one can look into it',q=>/wagon/i.test(q.ctx||''),160);const v=[s.coins,s.gems];await use();seen=await play([0,1,0],{tag:'thief-5'});s=await read();
-  ok(s.rec.done.thief&&seen.includes('PAGE')&&seen.some(t=>/cradle/.test(t)),'nobody was arrested',s.rec);ok(s.coins-v[0]===400&&s.gems-v[1]===5,'400 coins and 5 gems, once',{v,now:[s.coins,s.gems]});report.den=seen;
+  ok(s.rec.done.thief&&seen.includes('PAGE')&&seen.some(t=>/cradle/.test(t)),'nobody was arrested',s.rec);ok(s.coins-v[0]===400&&s.gems-v[1]===await gemsOf(5),'400 coins and 5 gems, once',{v,now:[s.coins,s.gems]});report.den=seen;
   s=await again2('thief','done');await setDown(d[0],d[1],Math.atan2(C.wagon[0]-d[0],C.wagon[1]-d[1]),.86);const home=()=>page.evaluate(()=>{let n=0;__features.scene.traverse(o=>{if(o.name==='Valley tale | raccoon'&&o.visible)n++;});return n;});
   // their shapes come over the line after the page was loaded again: wait for them, but not for ever
   await step(100,40);for(let i=0;i<20&&await home()<4;i++)await step(100,10);await step(100,6);await shot('thief-6-evening');ok(await home()===4,'in the evening all four are at home',await home());
