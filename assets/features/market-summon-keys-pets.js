@@ -45,7 +45,7 @@ const BANNERS=[
  {id:'dragon',label:'The Dragonfire Stable',emoji:'🐉',gems:30,pity:25,featured:'emberdrake',
   odds:{Common:0,Uncommon:0,Rare:0,Epic:0,Legendary:100},
   pool:b=>!!b[7].dragon,
-  blurb:'Five dragons walk out of this door and nothing else ever does.'},
+  blurb:'Seven dragons walk out of this door and nothing else ever does.'},
  {id:'painted',label:'The Painted Stable',emoji:'🎨',gems:7,painted:true,
   odds:{Common:0,Uncommon:0,Rare:100,Epic:0,Legendary:0},
   breeds:['bay','pinto','appaloosa','palomino','stock','knab','marwari'],

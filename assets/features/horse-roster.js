@@ -77,6 +77,8 @@ const FANTASY_CEIL={
  verdant:{speed:8,stamina:9,accel:9,jump:10,agility:10},
  glimmerdrake:{speed:10,stamina:9,accel:9,jump:9,agility:8}, thorndrake:{speed:8,stamina:10,accel:8,jump:10,agility:9},
  tidedrake:{speed:9,stamina:10,accel:8,jump:8,agility:10}, gloomdrake:{speed:10,stamina:8,accel:10,jump:8,agility:9},
+ coaldrake:{speed:10,stamina:9,accel:10,jump:9,agility:8}, thunderdrake:{speed:10,stamina:9,accel:10,jump:8,agility:9}, reefdrake:{speed:8,stamina:10,accel:8,jump:10,agility:10},
+ honeydrake:{speed:8,stamina:10,accel:9,jump:9,agility:10}, peonydrake:{speed:9,stamina:9,accel:8,jump:10,agility:10}, moondrake:{speed:10,stamina:10,accel:8,jump:10,agility:8},
  tidewalker:{speed:9,stamina:10,accel:8,jump:8,agility:10}, alicorn:{speed:10,stamina:10,accel:10,jump:10,agility:10},
  ancientdrake:{speed:10,stamina:10,accel:10,jump:10,agility:10},
  duskmustang:{speed:10,stamina:9,accel:10,jump:8,agility:9}, kilnfriesian:{speed:10,stamina:8,accel:10,jump:9,agility:8}, larkunicorn:{speed:9,stamina:10,accel:8,jump:9,agility:10},
@@ -114,6 +116,8 @@ const BREED_PERKS={
  verdant:{5:{label:'Canopy leap',jp:.06},10:{label:'Old growth',stam:.8}}, glimmerdrake:{5:{label:'Gilded glide',sp:.04},10:{label:'Golden hour',ac:.07}},
  thorndrake:{5:{label:'Hedge leap',jp:.06},10:{label:'Bramble',stam:.8}}, tidedrake:{5:{label:'Salt-wind turn',ag:.06},10:{label:'Riptide',stam:.8}},
  gloomdrake:{5:{label:'Dusk dash',ac:.07},10:{label:'Nightfall',sp:.05}}, tidewalker:{5:{label:'Sea legs',stam:.85},10:{label:'Undertow',ag:.07}},
+ coaldrake:{5:{label:'Hot iron',ac:.06},10:{label:'Night shift',sp:.05}}, thunderdrake:{5:{label:'Count to three',ac:.06},10:{label:'Right overhead',sp:.05}}, reefdrake:{5:{label:'High tide',jp:.06},10:{label:'Slack water',stam:.8}},
+ honeydrake:{5:{label:'Slow and sweet',stam:.85},10:{label:'Whole hive',ag:.06}}, peonydrake:{5:{label:'In full flower',jp:.05},10:{label:'Petal turn',ag:.07}}, moondrake:{5:{label:'Silver edge',sp:.04},10:{label:'Full moon',stam:.8}},
  alicorn:{5:{label:'Twin blessing',sp:.04},10:{label:'Ascendant',stam:.75}}, ancientdrake:{5:{label:'Elder scale',ac:.06},10:{label:'Ancient fire',sp:.06}},
  duskmustang:{5:{label:'Dusk runner',sp:.04},10:{label:'Board champion',ac:.07}}, kilnfriesian:{5:{label:'Kiln heat',ac:.06},10:{label:'Club forge',sp:.05}},
  larkunicorn:{5:{label:'Lark song',ag:.05},10:{label:'Golden hour',stam:.85}},
@@ -157,6 +161,12 @@ const VARIANT_RECIPES=[
  {a:'emberdrake',b:{breed:'akhal'},child:'glimmerdrake',hint:'an Akhal-Teke'},
  {a:'emberdrake',b:{breed:'tidewalker'},child:'tidedrake',hint:'a Tidewalker Arabian'},
  {a:'stormdrake',b:{coat:'eclipse'},child:'gloomdrake',hint:'an eclipse coat'},
+ {a:'stormdrake',b:{coat:'fire'},child:'coaldrake',hint:'any fire coat'},
+ {a:'stormdrake',b:{coat:'galaxy'},child:'thunderdrake',hint:'any galaxy coat'},
+ {a:'tidedrake',b:{coat:'petal'},child:'reefdrake',hint:'any petal coat'},
+ {a:'glimmerdrake',b:{coat:'solar'},child:'honeydrake',hint:'any sun coat'},
+ {a:'emberdrake',b:{coat:'petal'},child:'peonydrake',hint:'any petal coat'},
+ {a:'frostdrake',b:{coat:'moonlit'},child:'moondrake',hint:'any moonlit coat'},
  {a:'unicorn',b:{breed:'pegasus'},child:'alicorn',hint:'a Unicorn and a Pegasus'},
  {a:'donkey',b:{horse:true},child:'mule',hint:'any real horse'},
  {a:'poitou',b:{horse:true},child:'mule',hint:'any real horse'},
@@ -169,10 +179,13 @@ const VARIANT_RECIPES=[
  {a:'ancientdrake',b:{coat:'glimmer'},child:'glimmerdrake',egg:true,hint:'the Elder Dragon and a glimmer coat — hatches from an egg'},
  {a:'ancientdrake',b:{coat:'thorn'},child:'thorndrake',egg:true,hint:'the Elder Dragon and a thorn coat — hatches from an egg'},
  {a:'ancientdrake',b:{coat:'gloom'},child:'gloomdrake',egg:true,hint:'the Elder Dragon and a gloom coat — hatches from an egg'},
+ {a:'ancientdrake',b:{coat:'shadow'},child:'thunderdrake',egg:true,hint:'the Elder Dragon and a shadow coat — hatches from an egg'},
+ {a:'ancientdrake',b:{coat:'petal'},child:'peonydrake',egg:true,hint:'the Elder Dragon and a petal coat — hatches from an egg'},
+ {a:'ancientdrake',b:{coat:'moonlit'},child:'moondrake',egg:true,hint:'the Elder Dragon and a moonlit coat — hatches from an egg'},
 ];
 /* Long ears and stripes are family, but not horses: what they have together with a horse is a mule or a zorse. */
 const NOT_A_HORSE=new Set(['donkey','poitou','mule','zebra','zorse']);
-const DRAGON_FAMILY=['emberdrake','frostdrake','amethyst','stormdrake','verdant','glimmerdrake','thorndrake','tidedrake','gloomdrake','ancientdrake'];
+const DRAGON_FAMILY=['emberdrake','frostdrake','amethyst','stormdrake','verdant','glimmerdrake','thorndrake','tidedrake','gloomdrake','coaldrake','thunderdrake','reefdrake','honeydrake','peonydrake','moondrake','ancientdrake'];
 
 /* New fantasy coat themes: shader config + effect for the rigged mount, plus flat mirrors for
    the procedural herd path, the dragon body and the wings. */
@@ -244,6 +257,13 @@ export const NEW_BREEDS=[
  ['tidedrake','Brinewing Dragon','Dragon',0,0,'#062a3a','#a8fff0',{wings:true,dragon:true,coat:'tide',glow:true,ability:'fly',src:'breed',body:'sunset'}],
  ['gloomdrake','Duskscale Dragon','Dragon',0,0,'#12081e','#a070ff',{wings:true,dragon:true,coat:'gloom',glow:true,ability:'fly',src:'breed',body:'clyde'}],
  ['alicorn','Alicorn','Ascendant',0,0,'#f8f4ff','#e0c8ff',{horn:true,wings:true,rainbow:true,glow:true,ability:'fly',bredOnly:true,src:'breed',body:'grey',size:1.06}],
+ /* the younger family, born with a horse's body: horns, crest and breath of their own */
+ ['coaldrake','Nightforge Dragon','Dragon',0,22,'#282729','#5a222a',{wings:true,dragon:true,coat:'eclipse',glow:true,ability:'fly',src:'summon',body:'black'}],
+ ['thunderdrake','Thunderhead Dragon','Dragon',0,22,'#2d2e3a','#65647f',{wings:true,dragon:true,coat:'shadow',glow:true,ability:'fly',src:'summon',body:'black'}],
+ ['reefdrake','Coralhorn Dragon','Dragon',0,0,'#1f666a','#b8705a',{wings:true,dragon:true,coat:'tide',glow:true,ability:'fly',src:'breed',body:'sunset'}],
+ ['honeydrake','Honeyhorn Dragon','Dragon',0,0,'#8e6a2c','#cdb482',{wings:true,dragon:true,coat:'glimmer',glow:true,ability:'fly',src:'breed',body:'akhal'}],
+ ['peonydrake','Peony Dragon','Dragon',0,0,'#9c6b70','#5c2638',{wings:true,dragon:true,coat:'petal',glow:true,ability:'fly',src:'breed',body:'grey'}],
+ ['moondrake','Moonveil Dragon','Dragon',0,0,'#262d41','#a2a8b4',{wings:true,dragon:true,coat:'moonlit',glow:true,ability:'fly',src:'breed',body:'thoro'}],
  ['ancientdrake','Elder Dragon','Ascendant',0,0,'#0d0a12','#ffb44a',{wings:true,dragon:true,coat:'eclipse',glow:true,ability:'fly',bredOnly:true,egg:true,src:'breed',body:'clyde',size:1.14}],
  ['duskmustang','Dusk Mustang','Mythic',0,0,'#2a2a4a','#eef3ff',{coat:'moonlit',glow:true,ability:'swift',src:'weekly',exclusive:'weekly',body:'palomino'}],
  ['kilnfriesian','Kiln Friesian','Mythic',0,0,'#3a1410','#ff8a3a',{coat:'fire',glow:true,ability:'swift',src:'club',exclusive:'club',body:'black',size:1.06}],

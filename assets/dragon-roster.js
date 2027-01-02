@@ -15,11 +15,18 @@ export const DRAGON_VARIANTS=Object.freeze({
  ancientdrake:{name:'Elder Dragon',model:'black-dragon-native',scale:1.14,theme:'eclipse',body:'#2d2829',accent:'#b97645',look:{back:'#080606',belly:'#7a6450',membrane:'#47281c',light:'#c4502a',horn:'#5b4a38',eye:'#ffb347',glow:'#4a1402'}},
  blossomdrake:{name:'Blossom Dragon',model:'european-dragon',theme:'petal',body:'#914c65',accent:'#e0b2bc',look:{back:'#2e141c',belly:'#a08a83',membrane:'#85455a',light:'#e08a92',eye:'#ffc6b0'}},
  heliosdrake: {name:'Helios Dragon',model:'european-dragon',theme:'solar',body:'#a05c2a',accent:'#f2cd83',look:{back:'#341a08',belly:'#9a7d50',membrane:'#94531f',light:'#f0a23c',eye:'#ffe27a',glow:'#3c1c02'}},
- polarisdrake:{name:'Polaris Dragon',model:'black-dragon-native',theme:'moonlit',body:'#344e70',accent:'#c0d8eb',look:{back:'#0a1220',belly:'#8b949c',membrane:'#33475f',light:'#7fa4d4',horn:'#8d949b',eye:'#cfe6ff',glow:'#081a34'}}
+ polarisdrake:{name:'Polaris Dragon',model:'black-dragon-native',theme:'moonlit',body:'#344e70',accent:'#c0d8eb',look:{back:'#0a1220',belly:'#8b949c',membrane:'#33475f',light:'#7fa4d4',horn:'#8d949b',eye:'#cfe6ff',glow:'#081a34'}},
+ /* born with a horse's body (dragon-horse.js). breath: a fire of their own (dragon-breath.js) */
+ coaldrake:   {name:'Nightforge Dragon',model:'european-dragon',theme:'eclipse',breath:'coal',body:'#282729',accent:'#5a222a'},
+ thunderdrake:{name:'Thunderhead Dragon',model:'european-dragon',theme:'shadow',breath:'storm',body:'#2d2e3a',accent:'#65647f'},
+ reefdrake:   {name:'Coralhorn Dragon',model:'european-dragon',theme:'tide',body:'#1f666a',accent:'#b8705a'},
+ honeydrake:  {name:'Honeyhorn Dragon',model:'european-dragon',theme:'glimmer',breath:'gold',body:'#8e6a2c',accent:'#cdb482'},
+ peonydrake:  {name:'Peony Dragon',model:'european-dragon',theme:'petal',breath:'petal',body:'#9c6b70',accent:'#5c2638'},
+ moondrake:   {name:'Moonveil Dragon',model:'european-dragon',theme:'moonlit',breath:'star',body:'#262d41',accent:'#a2a8b4'}
 });
 export const DRAGON_ELEMENTS={fire:'fire',ice:'ice',aurora:'water',galaxy:'arcane',shadow:'shadow',tide:'water',thorn:'water',glimmer:'fire',gloom:'shadow',moonlit:'arcane',petal:'water',solar:'fire'};
 export function dragonBreathElement(h,profile){
- return h&&(h.dragon||profile?.nativeDragon||profile?.dragonLook)?(DRAGON_ELEMENTS[h.coat||profile?.dragonVariant?.theme]||'fire'):null;
+ return h&&(h.dragon||profile?.nativeDragon||profile?.dragonLook)?(profile?.dragonVariant?.breath||DRAGON_ELEMENTS[h.coat||profile?.dragonVariant?.theme]||'fire'):null;
 }
 export function dragonProfile(sources,key,row){
  const variant=DRAGON_VARIANTS[key]||(row?.[7]?.dragon?{name:row[1],model:'european-dragon',theme:row[7].coat,body:row[5],accent:row[6]}:null);

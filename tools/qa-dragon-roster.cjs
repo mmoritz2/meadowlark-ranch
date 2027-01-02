@@ -1,7 +1,7 @@
 // Exercise the real catalog, mounted controls, save reload, herd and remote rigs.
 // The browser context is disposable; no player save is touched.
 // Horse-shaped dragons have a check of their own (qa-dragon-horse.cjs); OLDDRAGON=1 checks them here in their lizard bodies.
-const OLD=process.env.OLDDRAGON==='1',HORSE_SHAPED=OLD?[]:['emberdrake','verdant','frostdrake'],WILD=OLD?'emberdrake':'thorndrake';
+const OLD=process.env.OLDDRAGON==='1',HORSE_SHAPED=OLD?[]:['emberdrake','verdant','frostdrake','coaldrake','thunderdrake','reefdrake','honeydrake','peonydrake','moondrake'],WILD=OLD?'emberdrake':'thorndrake';
 const QA=require('./qa-platform.cjs'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const out=path.resolve(process.argv[2]||'output/dragon-roster');fs.mkdirSync(out,{recursive:true});
 (async()=>{

@@ -3,6 +3,9 @@
 Files: `dragon-horse.bin`, `relief.webp`, `mask.webp`, `web.webp`, `manifest.json`: the red, the green and the silver
 dragon (`emberdrake`, `verdant`, `frostdrake`). Made by `tools/dragon-look/build.py`; run it again to rebuild every file.
 
+`coaldrake.bin`, `thunderdrake.bin`, `reefdrake.bin`, `honeydrake.bin`, `peonydrake.bin`, `moondrake.bin`: horns and crest of the
+six younger ones, which wear the same body, scales and wings. Made by `tools/dragon-look/more.py` (run it after `build.py`).
+
 ## The horse under the scales
 
 "Akhal-Teke Stallion — Rigged & Animated 3D Model" by Animal Animator (animalanimator.com)
@@ -26,6 +29,6 @@ Nothing here comes any more from the horse by WildMesh 3D (CC BY-NC 4.0) that th
 mesh, skeleton, weights, movement, eye or tack.
 
 The menu pictures `assets/breed-thumbnails/horse-emberdrake.webp`, `horse-verdant.webp` and `horse-frostdrake.webp` are
-photographs of these three models (`tools/native-roster/render-thumbnails.cjs`).
+photographs of these models (`tools/native-roster/render-thumbnails.cjs`), and so are the `horse-` pictures of the six younger ones.
 
-Sizes: relief 2048, mask 1024, wing veins 512, shared by all three dragons.
+Sizes: relief 2048, mask 1024, wing veins 512, shared by all of them.

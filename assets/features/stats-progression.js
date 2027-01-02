@@ -36,6 +36,7 @@ const CEIL_ROWS={
  aether:[10,10,8,10,9], sunspear:[10,10,8,9,10], meadowlight:[9,8,10,10,9], tempest:[9,10,10,8,9], eclipse:[10,9,8,10,9], glacier:[8,10,10,8,9],
  celestial:[9,10,10,9,10], ember:[10,9,8,10,9], frost:[8,10,10,8,9], aurora:[10,10,9,9,10], phoenix:[10,9,10,10,9], shadowmare:[10,9,8,10,10],
  frostdrake:[9,10,10,9,10], emberdrake:[10,9,10,10,9], amethyst:[10,10,9,10,10], stormdrake:[10,10,10,9,10], verdant:[9,10,10,10,10],
+ coaldrake:[10,10,9,10,9], thunderdrake:[10,9,9,10,10], reefdrake:[9,10,10,9,10], honeydrake:[9,10,10,9,10], peonydrake:[10,9,10,9,10], moondrake:[10,10,10,9,9],
 };
 /* Breed learning traits: a stat this breed picks up faster (stat-XP multiplier). */
 const BREED_SXP={bay:{accel:1.25},thoro:{speed:1.2},black:{agility:1.15},sunset:{stamina:1.2},grey:{agility:1.15},shire:{jump:1.2},

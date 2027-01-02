@@ -8272,7 +8272,7 @@ function dragonWingGeo(pair,mA,mB,mC,f,up,t,open){
 /* ===== Dragon breath =====
    Flame, mist, sparks and the light they throw live in assets/dragon-breath.js; here is only who breathes when.
    snd: where the sound of each element starts and ends. */
-const BREATH_SND={fire:[240,70],ice:[980,340],water:[520,170],arcane:[760,250],shadow:[170,55]};
+const BREATH_SND={fire:[240,70],coal:[200,55],gold:[300,95],storm:[130,42],petal:[620,310],star:[1180,520],ice:[980,340],water:[520,170],arcane:[760,250],shadow:[170,55]};
 const DRAGON_BREATH=createDragonBreath(THREE,{scene,groundAt:groundH});
 function dragonElement(h){return dragonBreathElement(h,BREED_MODELS.profile(h?.breed));}
 /* Mist gathers where the ground is low, and only at the ends of the day; motes drift near
@@ -8361,7 +8361,7 @@ function playerBreath(dt,t){
  if(!on)return;
  breathFrom(player.mesh,el,dt,RIG);
  if(t>breathSndT){ breathSndT=t+0.34; const snd=BREATH_SND[el];
-  try{ beep(snd[0],snd[1],0.42,el==='ice'||el==='water'?'triangle':'sawtooth',0.05); }catch(e){} }
+  try{ beep(snd[0],snd[1],0.42,['ice','water','petal','star'].includes(el)?'triangle':'sawtooth',0.05); }catch(e){} }
 }
 function buildPegasusWings(){
  const aF=new THREE.InstancedBufferAttribute(new Float32Array(WING.nF*16),16).setUsage(THREE.DynamicDrawUsage);

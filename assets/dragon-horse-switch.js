@@ -5,5 +5,5 @@
  * Names, prices, colours and saves are the same either way.
  * To look at the old bodies without editing: open the game with ?olddragon=1. */
 export const HORSE_SHAPED_DRAGONS=true;
-export const DRAGON_HORSE_KEYS=Object.freeze(['emberdrake','verdant','frostdrake']);
+export const DRAGON_HORSE_KEYS=Object.freeze(['emberdrake','verdant','frostdrake','coaldrake','thunderdrake','reefdrake','honeydrake','peonydrake','moondrake']);
 export const HORSE_SHAPED_DRAGONS_ON=HORSE_SHAPED_DRAGONS&&!/[?&]olddragon=1\b/.test(globalThis.location?.search||'');

@@ -2,7 +2,7 @@
  * players, the pasture, clear space round the rider, cost beside a proud horse, and the switch back to the lizards.
  * Uses a disposable browser save. QA_PORT=... node tools/qa-dragon-horse.cjs [output folder] */
 const QA=require('./qa-platform.cjs'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const out=path.resolve(process.argv[2]||'output/dragon-horse'),KEYS=['emberdrake','verdant','frostdrake'];fs.mkdirSync(out,{recursive:true});
+const out=path.resolve(process.argv[2]||'output/dragon-horse'),KEYS=['emberdrake','verdant','frostdrake','coaldrake','thunderdrake','reefdrake','honeydrake','peonydrake','moondrake'];fs.mkdirSync(out,{recursive:true});
 (async()=>{
  const browser=await QA.chromium.launch({headless:true,args:QA.gpuArgs()}),report={checks:{},dragons:{},errors:[]};
  const open=async q=>{const page=await browser.newPage({viewport:{width:1280,height:800}});page.on('pageerror',e=>report.errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))report.errors.push(m.text().slice(0,400));});page.on('response',r=>{if(r.status()>=400&&!r.url().endsWith('/api/me'))report.errors.push(r.status()+' '+r.url());});/* a plain file server has no account service */await page.goto(QA.BASE+'/ranch3d.html?qa=dragon-horse'+q,{timeout:120000});await page.waitForFunction(()=>window.__features?.installed?.includes('native-horses')&&__features.horse.RIG().ready,null,{timeout:300000});return page;};

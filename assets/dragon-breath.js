@@ -14,6 +14,11 @@ const RAMP={                                                                   /
  ice:   {a:[.92,1.05,1.12],b:[.56,.78,.92],c:[.40,.56,.70],s:[.52,.62,.70],lamp:[.50,.80,1],power:1.0,mist:1,speed:9.0,spread:.080,life:1.25,drag:1.75,rise:-.22,rate:104,grow:.66,sparks:110,kind:3},
  water: {a:[.80,1.02,1.0],b:[.30,.62,.62],c:[.16,.38,.42],s:[.40,.52,.54],lamp:[.35,.85,.80],power:.6,mist:1,speed:10.2,spread:.075,life:.95,drag:1.25,rise:-2.6,rate:92,grow:.60,sparks:70,kind:2},
  arcane:{a:[1.6,1.2,2.3],b:[.42,.18,1.15],c:[.10,.035,.36],s:[.060,.045,.10],lamp:[.62,.36,1],power:2.2,mist:0,speed:8.8,spread:.10,life:.95,drag:1.4,rise:.9,rate:104,grow:.70,sparks:40,kind:3},
+ coal:  {a:[2.4,1.05,.24],b:[.92,.165,.014],c:[.20,.016,.004],s:[.040,.034,.032],lamp:[1,.30,.10],power:3.2,mist:0,speed:9.0,spread:.085,life:.92,drag:1.35,rise:1.7,rate:150,grow:.66,sparks:60,kind:1},
+ gold:  {a:[2.4,1.85,.72],b:[1.10,.62,.11],c:[.42,.19,.030],s:[.16,.14,.10],lamp:[1,.74,.30],power:3.0,mist:0,speed:8.8,spread:.085,life:.90,drag:1.4,rise:1.4,rate:130,grow:.64,sparks:95,kind:1},
+ storm: {a:[.25,.26,.38],b:[.115,.115,.175],c:[.060,.060,.095],s:[.08,.08,.11],lamp:[.62,.60,1],power:2.4,mist:1,speed:9.4,spread:.095,life:1.10,drag:1.5,rise:.2,rate:110,grow:.80,sparks:26,kind:4},
+ petal: {a:[1.04,.66,.74],b:[.84,.34,.44],c:[.60,.30,.38],s:[.60,.46,.50],lamp:[1,.62,.72],power:.7,mist:1,speed:8.6,spread:.085,life:1.0,drag:1.7,rise:.3,rate:46,grow:.50,sparks:150,kind:5},
+ star:  {a:[1.5,1.6,1.9],b:[.38,.46,.72],c:[.20,.26,.46],s:[.34,.38,.50],lamp:[.72,.82,1],power:1.5,mist:1,speed:8.4,spread:.090,life:1.20,drag:1.6,rise:.4,rate:76,grow:.62,sparks:135,kind:6},
  shadow:{a:[1.0,.68,1.6],b:[.24,.09,.60],c:[.04,.015,.10],s:[.018,.014,.026],lamp:[.42,.24,.9],power:1.4,mist:0,speed:8.0,spread:.115,life:1.05,drag:1.4,rise:.8,rate:104,grow:.78,sparks:16,kind:1},
 };
 const ELEMENTS=Object.keys(RAMP);
@@ -33,7 +38,7 @@ export function firelit(materials,gain=1,wrap=.35){
   m.customProgramCacheKey=function(){return (own?own.call(this):text)+'|dragonfire'+gain+','+wrap;};
  }
 }
-const PUFF=0,DROP=2,CRYSTAL=3;                                                 // 1: an ember
+const PUFF=0,DROP=2,CRYSTAL=3,BOLT=4,PETAL=5,STAR=6;                                                 // 1: an ember
 function noisePicture(THREE,size=128){                                         // soft tileable noise, two kinds in two channels
  const data=new Uint8Array(size*size*4),grid=[4,8,16,32].map(n=>Float32Array.from({length:n*n*2},()=>Math.random())),s=t=>t*t*(3-2*t);
  for(let y=0;y<size;y++)for(let x=0;x<size;x++)for(let c=0;c<2;c++){let v=0,w=0;grid.forEach((g,o)=>{const n=4<<o,u=x/size*n,q=y/size*n,i=Math.floor(u),j=Math.floor(q),a=s(u-i),b=s(q-j),at=(i,j)=>g[((j%n)*n+(i%n))*2+c],k=Math.pow(.56,o);v+=k*((at(i,j)*(1-a)+at(i+1,j)*a)*(1-b)+(at(i,j+1)*(1-a)+at(i+1,j+1)*a)*b);w+=k;});data[(y*size+x)*4+c]=Math.max(0,Math.min(255,((v/w-.5)*1.7+.5)*255));}
@@ -49,11 +54,12 @@ export function createDragonBreath(THREE,{scene,groundAt=()=>-1e9,size=520}={}){
   uniforms:{map:{value:noisePicture(THREE)},time:{value:0},day:{value:1},A:{value:ramp('a')},B:{value:ramp('b')},C:{value:ramp('c')},S:{value:ramp('s')},mist:{value:ELEMENTS.map(e=>RAMP[e].mist)}},
   vertexShader:`attribute vec4 iPlace,iWay,iLook;varying vec2 q;varying vec4 vLook;varying float vAge,vHigh,vGain;
 void main(){q=position.xy;vLook=iLook;vAge=iWay.w;vec4 c=viewMatrix*vec4(iPlace.xyz,1.0);vec2 d=(viewMatrix*vec4(iWay.xyz,0.0)).xy;float sp=length(d);vec2 ax=sp>.02?d/sp:vec2(cos(iLook.y*6.28),sin(iLook.y*6.28)),ay=vec2(-ax.y,ax.x);
- float k=iLook.x,far=k<.5?1.0+min(1.3,sp*.14)*(1.0-iWay.w):k<1.5?1.0+min(2.2,sp*.24):k<2.5?1.0+min(9.0,sp*.85):1.0;if(k>2.5){float t=iLook.y*40.0+iWay.w*(4.0+iLook.w*7.0);ax=vec2(cos(t),sin(t));ay=vec2(-ax.y,ax.x);}
+ float k=iLook.x,far=k<.5?1.0+min(1.3,sp*.14)*(1.0-iWay.w):k<1.5?1.0+min(2.2,sp*.24):k<2.5?1.0+min(9.0,sp*.85):k>3.5&&k<4.5?5.2:1.0;if(k>2.5&&k<3.5||k>4.5&&k<5.5){float t=iLook.y*40.0+iWay.w*(4.0+iLook.w*7.0);ax=vec2(cos(t),sin(t));ay=vec2(-ax.y,ax.x);}
  // Embers and splinters are a few millimetres small. Far away they stay one dot wide and grow fainter instead.
  float size=iPlace.w,least=k>.5?-c.z*.0010:0.0;vGain=size<least?size/least:1.0;size=max(size,least);
- vec2 off=(ax*position.x*far+ay*position.y)*size;c.xy+=off;vHigh=k<.5?(iPlace.y+off.x*viewMatrix[1][0]+off.y*viewMatrix[1][1]-iLook.w)/(.10+iPlace.w*.55):1.0;gl_Position=projectionMatrix*c;}`,
-  fragmentShader:`uniform sampler2D map;uniform float time,day;uniform vec3 A[${ELEMENTS.length}],B[${ELEMENTS.length}],C[${ELEMENTS.length}],S[${ELEMENTS.length}];uniform float mist[${ELEMENTS.length}];varying vec2 q;varying vec4 vLook;varying float vAge,vHigh,vGain;
+ if(k>4.5&&k<5.5)far=.34+.66*abs(cos(iLook.y*31.0+iWay.w*(7.0+iLook.w*9.0)));if(k>5.5){ax=vec2(1.0,0.0);ay=vec2(0.0,1.0);}
+ vec2 off=(ax*(position.x+(k>3.5&&k<4.5?1.0:0.0))*far+ay*position.y)*size;c.xy+=off;vHigh=k<.5?(iPlace.y+off.x*viewMatrix[1][0]+off.y*viewMatrix[1][1]-iLook.w)/(.10+iPlace.w*.55):1.0;gl_Position=projectionMatrix*c;}`,
+  fragmentShader:`const int STORM=${ELEMENTS.indexOf('storm')};uniform sampler2D map;uniform float time,day;uniform vec3 A[${ELEMENTS.length}],B[${ELEMENTS.length}],C[${ELEMENTS.length}],S[${ELEMENTS.length}];uniform float mist[${ELEMENTS.length}];varying vec2 q;varying vec4 vLook;varying float vAge,vHigh,vGain;
 void main(){int e=int(vLook.z+.5);vec3 a,b,c,s;float m;for(int i=0;i<${ELEMENTS.length};i++)if(i==e){a=A[i];b=B[i];c=C[i];s=S[i];m=mist[i];}
  float k=vLook.x,seed=vLook.y,r=length(q),age=vAge;vec4 o=vec4(0.0);
  if(k<.5){                                                                   // a tongue of flame or a wisp of mist, cut out by moving noise that is drawn out along its way
@@ -70,12 +76,23 @@ void main(){int e=int(vLook.z+.5);vec3 a,b,c,s;float m;for(int i=0;i<${ELEMENTS.
    o=vec4(f*al*.95+s*(.10+.90*day)*smoke,max(al,smoke));
   }else{
    float cover=smoothstep(.0,.40,d)*mix(.58,.17,smoothstep(.0,.55,age))*(1.0-smoothstep(.45,1.0,age));vec3 f=mix(a,mix(b,c,smoothstep(.35,1.0,age)),smoothstep(.03,.34,age))*(.42+.62*n2+.42*n3);f*=mix(vec3(.60,.86,1.16),vec3(1.0),day);o=vec4(f*cover*(.32+.68*day),cover);
+   if(e==STORM){float lit=pow(.5+.5*sin(time*5.0+floor(seed*5.0)*2.1),5.0);o.rgb+=vec3(.55,.52,1.05)*lit*cover*(1.0-smoothstep(.25,.75,age))*(.5+.9*n2);}
   }
  }else if(k<1.5){                                                            // an ember: a glowing grain with a short fading trace
   float x=q.x-.42,grain=exp(-(x*x*11.0+q.y*q.y*6.0)),trace=smoothstep(-1.0,.42,q.x)*step(q.x,.42)*exp(-q.y*q.y*16.0)*.42,body=max(grain,trace)*(1.0-smoothstep(.8,1.0,r)),cool=smoothstep(.10,.80,age),fl=.55+.75*fract(sin(seed*91.7+floor(time*17.0+seed*9.0))*437.5),fade=(1.0-smoothstep(.70,1.0,age))*vGain;
   o=vec4(mix(b*2.0,mix(a*2.2,b*1.8,cool),grain)*body*fl,body*.60)*fade;
  }else if(k<2.5){                                                            // a drop
   float body=1.0-smoothstep(.25,1.0,r),glint=smoothstep(.55,.0,length(q-vec2(.25,.3)));o=vec4((b*.35+a*glint*.8)*body*(.22+.78*day),body*.38)*(1.0-smoothstep(.75,1.0,age))*vGain;
+ }else if(k>3.5&&k<4.5){                                                     // lightning inside the cloud: a broken line that is there and gone
+  float u=q.x*.5+.5,j=0.0,f=3.0,am=.50;for(int i=0;i<4;i++){float s0=u*f,c0=floor(s0),w0=fract(s0);j+=am*mix(fract(sin((c0+seed*57.0)*12.9898)*43758.5)-.5,fract(sin((c0+1.0+seed*57.0)*12.9898)*43758.5)-.5,w0);f*=2.3;am*=.58;}
+  j*=smoothstep(.0,.18,u)*smoothstep(1.3,.75,u)*1.55;float dd=abs(q.y-j),core=exp(-dd*dd*2600.0),halo=exp(-dd*9.0)*.16,ends=smoothstep(.0,.10,u)*smoothstep(1.0,.55,u),on=smoothstep(.0,.16,age)*(1.0-smoothstep(.45,1.0,age));   /* it swells and dies down, it never flickers: fast flashes can make people ill */
+  o=vec4((vec3(3.2,3.1,3.8)*core+vec3(.55,.45,1.25)*halo)*ends*on,core*.5*ends*on);
+ }else if(k>4.5&&k<5.5){                                                     // a petal: broad at its tip, a little notch in it, pale at its foot
+  float y=q.y*.5+.5,half_=.80*pow(clamp(y,0.0,1.0),.55)*sqrt(max(0.0,1.0-pow(max(0.0,(y-.55)/.43),2.0))),notch=.10*(1.0-smoothstep(.0,.16,abs(q.x))),body=(1.0-smoothstep(half_-.12,half_,abs(q.x)))*step(.02,y)*(1.0-smoothstep(.95-notch,1.0-notch,y));
+  vec3 f=mix(vec3(1.0,.90,.80),mix(b,a,fract(seed*7.0))*vec3(1.0,.86,.92),smoothstep(.02,.42,y))*(.80+.20*cos(q.x*9.0));o=vec4(f*body*(.20+.72*day),body)*(1.0-smoothstep(.72,1.0,age))*vGain;
+ }else if(k>5.5){                                                            // a little star with four rays, that twinkles
+  float tw=.30+.70*pow(.5+.5*sin(time*(3.0+vLook.w*7.0)+seed*61.0),3.0),ray=exp(-abs(q.x)*3.2)*exp(-abs(q.y)*26.0)+exp(-abs(q.y)*3.2)*exp(-abs(q.x)*26.0),grain=exp(-r*r*55.0);
+  o=vec4(a*(ray*.9+grain*1.9)*tw*(1.0-smoothstep(.75,1.0,r)),grain*.45*tw)*(1.0-smoothstep(.60,1.0,age))*smoothstep(.0,.05,age)*vGain*(.95+.45*(1.0-day));
  }else{                                                                      // a splinter of ice: a broken flat piece that flashes when a face catches the light
   float d=0.0;for(int i=0;i<4;i++){float h=fract(sin(seed*71.3+float(i)*12.7)*437.5),t=float(i)*1.5708+h*1.1;d=max(d,dot(q,vec2(cos(t),sin(t)))*(1.05+1.5*fract(h*7.3)));}
   float body=1.0-smoothstep(.70,.95,d),face=.35+.65*step(.0,q.x*cos(seed*50.0)+q.y*sin(seed*50.0)+seed*.3-.15),flash=pow(max(0.0,sin(time*(4.0+vLook.w*8.0)+seed*61.0)),16.0);
@@ -100,14 +117,14 @@ void main(){int e=int(vLook.z+.5);vec3 a,b,c,s;float m;for(int i=0;i<${ELEMENTS.
   for(let k=0;k<n;k++){const u=(k+Math.random())/n,th=R(6.283),off=Math.sqrt(Math.random())*row.spread*(1+.5*Math.random()),a=Math.cos(th)*off+sway,b=Math.sin(th)*off+lift,sp=row.speed*swell*R(1.12,.84)*(.35+.65*start),t0=u*dt,x=s.from.x+(origin.x-s.from.x)*(1-u),y=s.from.y+(origin.y-s.from.y)*(1-u),z=s.from.z+(origin.z-s.from.z)*(1-u),vx=(d.x+e1.x*a+e2.x*b)*sp+s.go.x*.9,vy=(d.y+e1.y*a+e2.y*b)*sp+s.go.y*.9,vz=(d.z+e1.z*a+e2.z*b)*sp+s.go.z*.9;
    const i=put(PUFF,row,elem,x+vx*t0,y+vy*t0,z+vz*t0,vx,vy,vz,row.life*R(1.18,.78),1,Math.max(ground,-1e4),ground);life[i]-=t0;base[i]=R(1.2,.8);}
   s.spark+=row.sparks*dt*start;while(s.spark>1){s.spark--;const th=R(6.283),off=Math.sqrt(Math.random())*(row.kind===CRYSTAL?.20:.26),sp=row.speed*R(1.15,.35),a=Math.cos(th)*off,b=Math.sin(th)*off,along=row.kind===CRYSTAL?R(1.8,.3):R(1.2,.25);
-   put(row.kind,row,elem,origin.x+d.x*along,origin.y+d.y*along,origin.z+d.z*along,(d.x+e1.x*a+e2.x*b)*sp+s.go.x*.8,(d.y+e1.y*a+e2.y*b)*sp+R(.9,-.2)+s.go.y*.8,(d.z+e1.z*a+e2.z*b)*sp+s.go.z*.8,row.kind===CRYSTAL?R(2.2,.9):row.kind===DROP?R(1.0,.5):R(1.5,.5),row.kind===CRYSTAL?.0038+.0125*Math.pow(Math.random(),2.6):row.kind===DROP?R(.018,.007):.0024+.0046*Math.pow(Math.random(),2.2),Math.random(),ground);}
+   put(row.kind,row,elem,origin.x+d.x*along,origin.y+d.y*along,origin.z+d.z*along,(d.x+e1.x*a+e2.x*b)*sp+s.go.x*.8,(d.y+e1.y*a+e2.y*b)*sp+R(.9,-.2)+s.go.y*.8,(d.z+e1.z*a+e2.z*b)*sp+s.go.z*.8,row.kind===CRYSTAL?R(2.2,.9):row.kind===DROP?R(1.0,.5):row.kind===BOLT?R(.52,.30):row.kind===PETAL?R(3.4,1.6):row.kind===STAR?R(2.4,1.0):R(1.5,.5),row.kind===CRYSTAL?.0038+.0125*Math.pow(Math.random(),2.6):row.kind===DROP?R(.018,.007):row.kind===BOLT?R(.36,.17):row.kind===PETAL?R(.056,.030):row.kind===STAR?.024+.060*Math.pow(Math.random(),2.4):.0024+.0046*Math.pow(Math.random(),2.2),Math.random(),ground);}
   jets.push({x:origin.x+d.x,y:origin.y+d.y,z:origin.z+d.z,row,start});return true;
  }
  /** Once a picture, after all the breathing. day: 1 noon .. 0 night. */
  function tick(dt,camera,day=1){
   dt=Math.min(.1,Math.max(0,dt));time+=dt;material.uniforms.time.value=time%1000;material.uniforms.day.value=day;live=0;
-  for(let o=0;o<N;o++){const i=(next+o)%N;if(life[i]<=0)continue;life[i]-=dt;if(life[i]<=0)continue;const j=i*4,q=i*3,row=rows[i],age=1-life[i]/full[i],kind=K[j],puff=kind===PUFF,drag=Math.exp(-dt*(puff?row.drag:kind===CRYSTAL?1.9:.9));
-   const seed=K[j+1]*40,rough=puff?age*2.4:kind===CRYSTAL?1.5:2.2;vel[q]=vel[q]*drag+Math.sin(time*5.1+seed)*rough*dt;vel[q+2]=vel[q+2]*drag+Math.cos(time*4.3+seed*1.7)*rough*dt;vel[q+1]=vel[q+1]*drag+(puff?row.rise*(.3+age*1.5):kind===CRYSTAL?-.55:kind===DROP?-6.5:.35)*dt+Math.sin(time*6.7+seed*2.3)*rough*.6*dt;
+  for(let o=0;o<N;o++){const i=(next+o)%N;if(life[i]<=0)continue;life[i]-=dt;if(life[i]<=0)continue;const j=i*4,q=i*3,row=rows[i],age=1-life[i]/full[i],kind=K[j],puff=kind===PUFF,light_=kind===CRYSTAL||kind===PETAL||kind===STAR,drag=Math.exp(-dt*(puff?row.drag:kind===PETAL?2.3:light_?1.9:.9));
+   const seed=K[j+1]*40,rough=puff?age*2.4:kind===PETAL?3.4:light_?1.5:kind===BOLT?.4:2.2;vel[q]=vel[q]*drag+Math.sin(time*5.1+seed)*rough*dt;vel[q+2]=vel[q+2]*drag+Math.cos(time*4.3+seed*1.7)*rough*dt;vel[q+1]=vel[q+1]*drag+(puff?row.rise*(.3+age*1.5):kind===CRYSTAL?-.55:kind===PETAL?-1.1:kind===STAR?.10:kind===BOLT?0:kind===DROP?-6.5:.35)*dt+Math.sin(time*6.7+seed*2.3)*rough*.6*dt;
    P[j]+=vel[q]*dt;P[j+1]+=vel[q+1]*dt;P[j+2]+=vel[q+2]*dt;
    if(puff){P[j+3]=base[i]*(.034+row.grow*Math.pow(age,.86));const low=floor[i]+P[j+3]*.42;if(P[j+1]<low){P[j+1]=low;if(vel[q+1]<0){const push=-vel[q+1]*.5;vel[q+1]=0;const h=Math.hypot(vel[q],vel[q+2])||1;vel[q]+=vel[q]/h*push*.4+R(.5,-.5);vel[q+2]+=vel[q+2]/h*push*.4+R(.5,-.5);}}}
    else if(P[j+1]<floor[i]+.01){P[j+1]=floor[i]+.01;vel[q]*=.4;vel[q+2]*=.4;vel[q+1]=Math.abs(vel[q+1])*.15;}

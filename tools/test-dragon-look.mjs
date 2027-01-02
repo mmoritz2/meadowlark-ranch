@@ -12,14 +12,15 @@ import {DRAGON_HORSE_PALETTES,createDragonHide} from '../assets/dragon-horse-ski
 import {WING_KIND,buildLeatherWings,leatherWingPose,leatherWingShape} from '../assets/leather-wings.js?v=dragon-akhal-1';
 import {TEAR,TEAR_PANELS,TEAR_ROWS,TEAR_SLOTS,WING_TEARS,nearTear,tearFrame,tearParts,wingTears} from '../assets/wing-tears.js?v=dragon-akhal-1';
 import {AIR_LEGS,createAirLegs,createFlightBody,createLateTail} from '../assets/dragon-flight-body.mjs?v=dragon-akhal-1';
-import {DRAGON_VARIANTS,dragonProfiles} from '../assets/dragon-roster.js';
+import {DRAGON_VARIANTS,dragonBreathElement,dragonProfiles} from '../assets/dragon-roster.js';
 import {createDragonBreath,firelit} from '../assets/dragon-breath.js?v=dragon-horse-8';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),ASSETS=path.join(ROOT,'assets'),read=f=>fs.readFileSync(path.join(ASSETS,f)),look=JSON.parse(read('models/dragon-look/manifest.json')),sha=b=>crypto.createHash('sha256').update(b).digest('hex');
-const bin=(()=>{const b=read(look.file);return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);})();
+const whole=f=>{const b=read(f);return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);},bin=whole(look.file),ownFiles=[...new Set(Object.values(look.armour).map(a=>a.file).filter(Boolean))],FIRST=['emberdrake','verdant','frostdrake'];   // the first three share one file, every younger one has a small one of its own
 test('every file is the one the list names, and small',()=>{
  assert.equal(sha(read(look.file)),look.sha256);let total=read(look.file).length;for(const p of Object.values(look.pictures)){const b=read(p.file);total+=b.length;assert.equal(sha(b),p.sha256,p.file);}
- assert.ok(total<6e6,'three dragons stay under 6 MB, got '+total);
- // One relief of 2048, one tone picture of 1024 and one vein picture of 512, with their smaller copies, for all three together.
+ assert.ok(total<6e6,'what every dragon needs stays under 6 MB, got '+total);
+ assert.equal(ownFiles.length,DRAGON_HORSE_KEYS.length-3);for(const a of Object.values(look.armour))if(a.file){const b=read(a.file);assert.equal(sha(b),a.sha256,a.file);assert.ok(b.length<7e5,a.file+' '+b.length);}
+ // One relief of 2048, one tone picture of 1024 and one vein picture of 512, with their smaller copies, for all of them together.
  const memory=Object.values(look.pictures).reduce((a,p)=>a+p.size**2*4*4/3,0);assert.ok(memory<30e6,'picture memory '+memory);
 });
 test('skin, eyes and joints are whole: every number in its place, every corner of a triangle there',()=>{
@@ -30,22 +31,22 @@ test('skin, eyes and joints are whole: every number in its place, every corner o
  const kinds=new Set(all(body.part,Uint8Array).filter((_,i)=>i%4===0));assert.deepEqual([...kinds].sort(),[0,6]);
 });
 test('each dragon has horns and a crest of its own, inside the budget',()=>{
- const own=(look.body.index[0].count+look.eyes.index.count)/3,sets=Object.values(look.dragons).map(String);assert.deepEqual(Object.keys(look.dragons).sort(),[...DRAGON_HORSE_KEYS].sort());assert.equal(new Set(sets).size,3,'not mere recolours');
- for(const kind of ['horns','crest'])assert.equal(new Set(Object.values(look.dragons).map(p=>p.find(k=>k.startsWith(kind)))).size,3,kind+' differ');
+ const own=(look.body.index[0].count+look.eyes.index.count)/3,sets=Object.values(look.dragons).map(String);assert.deepEqual(Object.keys(look.dragons).sort(),[...DRAGON_HORSE_KEYS].sort());assert.equal(new Set(sets).size,DRAGON_HORSE_KEYS.length,'not mere recolours');
+ for(const kind of ['horns','crest'])assert.equal(new Set(Object.values(look.dragons).map(p=>p.find(k=>k.startsWith(kind)))).size,DRAGON_HORSE_KEYS.length,kind+' differ');
  for(const [key,parts] of Object.entries(look.dragons)){
-  let tris=own+leatherWingShape('near').index.length/3*2;for(const p of ['all',...parts]){const a=look.armour[p];tris+=a.index.count/3;assert.ok(a.far.count<a.index.count*.55,p+' is simpler far away');
-   const index=new Uint16Array(bin,a.index.byteOffset,a.index.count),far=new Uint16Array(bin,a.far.byteOffset,a.far.count);for(const i of index)assert.ok(i<a.vertexCount);for(const i of far)assert.ok(i<a.vertexCount);
-   const w=new Uint8Array(bin,a.weights.byteOffset,a.weights.count),j=new Uint8Array(bin,a.joints.byteOffset,a.joints.count);for(let i=0;i<a.vertexCount;i++){assert.equal(w[i*4]+w[i*4+1]+w[i*4+2]+w[i*4+3],255);for(let k=0;k<4;k++)assert.ok(j[i*4+k]<87);}}
+  let tris=own+leatherWingShape('near').index.length/3*2;for(const p of ['all',...parts]){const a=look.armour[p],from=a.file?whole(a.file):bin;assert.equal(!!a.file,p!=='all'&&!FIRST.includes(key),key+' '+p);tris+=a.index.count/3;assert.ok(a.far.count<a.index.count*.55,p+' is simpler far away');
+   const index=new Uint16Array(from,a.index.byteOffset,a.index.count),far=new Uint16Array(from,a.far.byteOffset,a.far.count);for(const i of index)assert.ok(i<a.vertexCount);for(const i of far)assert.ok(i<a.vertexCount);
+   const w=new Uint8Array(from,a.weights.byteOffset,a.weights.count),j=new Uint8Array(from,a.joints.byteOffset,a.joints.count);for(let i=0;i<a.vertexCount;i++){assert.equal(w[i*4]+w[i*4+1]+w[i*4+2]+w[i*4+3],255);for(let k=0;k<4;k++)assert.ok(j[i*4+k]<87);}}
   assert.ok(tris<=135000,key+' '+tris+' triangles close up');}
 });
-test('one switch: three dragons change, ten and every name stay',()=>{
+test('one switch: the horse-shaped ones change, the ten others and every name stay',()=>{
  assert.equal(HORSE_SHAPED_DRAGONS,true);const sources={'european-dragon':{nativeKind:'european-dragon'},'black-dragon-native':{nativeKind:'black-dragon'}},before=(useDragonHorses(null),dragonProfiles(sources));assert.ok(useDragonHorses(look));const after=dragonProfiles(sources);useDragonHorses(null);
  for(const key of Object.keys(DRAGON_VARIANTS)){assert.equal(after[key].name,before[key].name);assert.equal(after[key].coat,before[key].coat);assert.equal(after[key].family,'dragon');
   if(DRAGON_HORSE_KEYS.includes(key)){assert.equal(before[key].nativeDragon,true);assert.ok(!after[key].nativeDragon);assert.ok(after[key].akhalBody&&!after[key].nativeRoster,'the horse under him is one the game may sell');assert.equal(after[key].nativeKind,'horse');assert.equal(after[key].dragonLook.key,key);assert.ok(after[key].nativeSoftLanding);}else assert.deepEqual(after[key],before[key]);}
  assert.deepEqual(dragonProfiles(sources),before,'back to the lizard bodies');
  assert.equal(useDragonHorses({schemaVersion:1}),false);useDragonHorses(null);
 });
-test('the three stand up from one file, each with armour, neck and look of his own, and nothing of the old horse',async()=>{
+test('they stand up from one body, each with armour, neck and look of his own, and nothing of the old horse',async()=>{
  const asked=[],T={...THREE,TextureLoader:class{async loadAsync(u){asked.push(u);return new THREE.Texture();}}},fetchBefore=globalThis.fetch;globalThis.fetch=async u=>{asked.push(String(u));const b=fs.readFileSync(fileURLToPath(String(u).split('?')[0]));return {ok:true,arrayBuffer:async()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),json:async()=>JSON.parse(b)};};
  try{
   useDragonHorses(look);const specs=dragonProfiles({'european-dragon':{},'black-dragon-native':{}});useDragonHorses(null);const made={},necks=new Set();
@@ -55,8 +56,8 @@ test('the three stand up from one file, each with armour, neck and look of his o
    for(const m of meshes)assert.ok(Array.from(m.geometry.attributes.position.array).every(Number.isFinite));
    const {full,simple}=gltf.dragonParts.armour;assert.equal(full.attributes.position,simple.attributes.position,'both levels share their points');assert.ok(simple.index.count<full.index.count*.75);assert.ok(Array.from(full.attributes.position.array).every(Number.isFinite));
    const h=createDragonHide(THREE,{palette:DRAGON_HORSE_PALETTES[key],pictures:gltf.dragonParts.pictures});h.tint({...DRAGON_HORSE_PALETTES[key]},{body:'#123456',accent:'#abcdef'});assert.equal('#'+h.uniforms.dhMain.value.getHexString(),'#123456');h.dispose();}
-  assert.equal(necks.size,3,'each carries his head in his own way');const files=new Set(asked.map(u=>u.split('/assets/')[1].split('?')[0]));assert.ok(![...files].some(f=>/native-roster|horse-look|horse-imports|horse-motions/.test(f)),[...files].join(' '));assert.equal(asked.filter(u=>u.includes('dragon-horse.bin')).length,1,'fetched once for all three');
-  const bodies=DRAGON_HORSE_KEYS.map(k=>{let g=null;made[k].scene.traverse(o=>{if(o.name==='AkhalBody')g=o.geometry;});return g;});assert.equal(new Set(bodies.map(g=>g.attributes.position)).size,1,'and one skin for all three');assert.equal(typeof dressDragonHorse,'function');
+  assert.equal(necks.size,DRAGON_HORSE_KEYS.length,'each carries his head in his own way');const files=new Set(asked.map(u=>u.split('/assets/')[1].split('?')[0]));assert.ok(![...files].some(f=>/native-roster|horse-look|horse-imports|horse-motions/.test(f)),[...files].join(' '));assert.equal(asked.filter(u=>u.includes('dragon-horse.bin')).length,1,'fetched once for all of them');for(const f of ownFiles)assert.equal(asked.filter(u=>u.includes(f.slice(1))).length,1,f+' fetched once');
+  const bodies=DRAGON_HORSE_KEYS.map(k=>{let g=null;made[k].scene.traverse(o=>{if(o.name==='AkhalBody')g=o.geometry;});return g;});assert.equal(new Set(bodies.map(g=>g.attributes.position)).size,1,'and one skin for all of them');assert.equal(typeof dressDragonHorse,'function');
  }finally{globalThis.fetch=fetchBefore;}
 });
 test('wings are solid, folded beside the saddle, and never broken',()=>{
@@ -162,7 +163,7 @@ test('tears: few, small, old, never beside a bone or the rider, another pattern 
    // The frame turns places on the panel into metres: a step of 5 cm on paper is 5 cm on the wing.
    for(const [x,y] of [[.05,.03],[-.05,.03],[0,.08]]){const F=tearFrame(r),det=F[0]*F[3]-F[1]*F[2],ds=(x*F[3]-F[1]*y)/det,dt=(F[0]*y-F[2]*x)/det;if(t+dt>1)continue;const d=apart(here,at(panel,s+ds,t+dt)),want=Math.hypot(x,y);assert.ok(Math.abs(d-want)<want*.25,`${name}: ${d.toFixed(3)} instead of ${want.toFixed(3)}`);}}
   const numbers=wingTears(both);assert.equal(numbers.length,TEAR_ROWS*4);assert.ok(numbers.every(Number.isFinite));assert.equal(wingTears(both),numbers,'the same pattern always');for(let q=0;q<4;q++)assert.ok(rows.filter(r=>r[1]===q).length<=TEAR_SLOTS);}}
- assert.equal(new Set(lists).size,6,'no two wings alike');assert.ok(count.emberdrake>count.verdant&&count.verdant>count.frostdrake,'the red one has the most, the white one the fewest '+JSON.stringify(count));
+ assert.equal(new Set(lists).size,DRAGON_HORSE_KEYS.length*2,'no two wings alike');assert.ok(count.emberdrake>count.verdant&&count.verdant>count.frostdrake,'the red one has the most, the white one the fewest '+JSON.stringify(count));
 });
 test('tears are cut out of the wing and of its shadow alike, and cost no picture and no triangle',()=>{
  const pictures={relief:new THREE.Texture(),mask:new THREE.Texture(),web:new THREE.Texture()},h=createDragonHide(THREE,{palette:DRAGON_HORSE_PALETTES.emberdrake,pictures}),build=(m,lib)=>{const s={uniforms:{},vertexShader:THREE.ShaderLib[lib].vertexShader,fragmentShader:THREE.ShaderLib[lib].fragmentShader};m.onBeforeCompile(s);return s;};
@@ -195,6 +196,12 @@ test('breath: a fixed pool, whole numbers only, its light goes out again',()=>{
  for(let i=0;i<400;i++)b.tick(1/60,camera,1);assert.equal(b.live,0);assert.equal(b.light,0);assert.equal(b.mesh.visible,false);b.dispose();assert.equal(scene.children.length,0);
  // Two materials that differ keep differing after both have learned to take the light.
  const m=new THREE.MeshStandardMaterial(),q=new THREE.MeshStandardMaterial();m.onBeforeCompile=()=>1;q.onBeforeCompile=()=>2;firelit([m,q,null,new THREE.MeshBasicMaterial()]);const key=m.customProgramCacheKey();assert.notEqual(key,q.customProgramCacheKey());firelit(m);assert.equal(m.customProgramCacheKey(),key,'only once');
+});
+test('the younger dragons breathe something of their own, it has a sound, and it never flashes fast',()=>{
+ const b=createDragonBreath(THREE,{}),page=fs.readFileSync(path.join(ROOT,'ranch3d.html'),'utf8'),sounds=/const BREATH_SND=\{(.*?)\};/.exec(page)[1];for(const e of b.elements)assert.match(sounds,new RegExp('\\b'+e+':\\['),e);
+ const own=Object.entries(DRAGON_VARIANTS).filter(([,v])=>v.breath);assert.equal(own.length,5);for(const [key,v] of own)assert.ok(b.elements.includes(v.breath),key);assert.equal(new Set(own.map(([,v])=>v.breath)).size,5);
+ assert.equal(dragonBreathElement({dragon:true,coat:'petal'},{dragonVariant:DRAGON_VARIANTS.peonydrake}),'petal');assert.equal(dragonBreathElement({dragon:true,coat:'petal'},{dragonVariant:DRAGON_VARIANTS.blossomdrake}),'water');assert.equal(dragonBreathElement({coat:'petal'},{}),null);
+ const f=b.mesh.material.fragmentShader,bolt=f.slice(f.indexOf('k>3.5&&k<4.5'),f.indexOf('k>4.5&&k<5.5')),cloud=f.slice(f.indexOf('e==STORM'),f.indexOf('e==STORM')+200);assert.ok(bolt.length>300&&cloud.length>100);assert.doesNotMatch(bolt+cloud,/time\*(1\d|2\d)/,'nothing flashes more than three times in a second');b.dispose();
 });
 test('no dragon carries the name of the picture that gave the wish',()=>{
  const old=new RegExp('Ember'+'flight');for(const v of Object.values(DRAGON_VARIANTS))assert(!old.test(v.name));for(const f of ['../ranch3d.html','features/horse-roster.js','dragon-roster.js','models/artist-breeds/manifest.json'])assert(!old.test(read(f)),f);

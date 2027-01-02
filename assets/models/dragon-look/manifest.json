@@ -1379,6 +1379,570 @@
     "byteOffset": 3328468,
     "count": 3513
    }
+  },
+  "horns:crown": {
+   "file": "./models/dragon-look/coaldrake.bin",
+   "vertexCount": 7224,
+   "min": [
+    -0.18418923445040902,
+    1.9908413130633102,
+    0.8046189608165065
+   ],
+   "max": [
+    0.1841871807052286,
+    2.4207102493212673,
+    1.2415267733157531
+   ],
+   "position": {
+    "byteOffset": 0,
+    "count": 21672
+   },
+   "normal": {
+    "byteOffset": 43344,
+    "count": 28896
+   },
+   "uv": {
+    "byteOffset": 72240,
+    "count": 14448
+   },
+   "part": {
+    "byteOffset": 101136,
+    "count": 28896
+   },
+   "joints": {
+    "byteOffset": 130032,
+    "count": 28896
+   },
+   "weights": {
+    "byteOffset": 158928,
+    "count": 28896
+   },
+   "index": {
+    "byteOffset": 187824,
+    "count": 32640
+   },
+   "far": {
+    "byteOffset": 253104,
+    "count": 4134
+   },
+   "sha256": "0a8bf6e4d5a3da05a962540fc4af79654aa441ebf38eb32f2c4f45853659dbd5"
+  },
+  "crest:flame": {
+   "file": "./models/dragon-look/coaldrake.bin",
+   "vertexCount": 5851,
+   "min": [
+    -0.031180932389474912,
+    1.5705807084323744,
+    0.5162978865904065
+   ],
+   "max": [
+    0.031197381428250893,
+    2.2397554298614066,
+    1.0728295195799786
+   ],
+   "position": {
+    "byteOffset": 261372,
+    "count": 17553
+   },
+   "normal": {
+    "byteOffset": 296480,
+    "count": 23404
+   },
+   "uv": {
+    "byteOffset": 319884,
+    "count": 11702
+   },
+   "part": {
+    "byteOffset": 343288,
+    "count": 23404
+   },
+   "joints": {
+    "byteOffset": 366692,
+    "count": 23404
+   },
+   "weights": {
+    "byteOffset": 390096,
+    "count": 23404
+   },
+   "index": {
+    "byteOffset": 413500,
+    "count": 23454
+   },
+   "far": {
+    "byteOffset": 460408,
+    "count": 3264
+   },
+   "sha256": "0a8bf6e4d5a3da05a962540fc4af79654aa441ebf38eb32f2c4f45853659dbd5"
+  },
+  "horns:bolt": {
+   "file": "./models/dragon-look/thunderdrake.bin",
+   "vertexCount": 4730,
+   "min": [
+    -0.20615464278137785,
+    2.0088731225490752,
+    1.0028171590147048
+   ],
+   "max": [
+    0.20615489120531139,
+    2.5432327718437895,
+    1.2418500515434856
+   ],
+   "position": {
+    "byteOffset": 0,
+    "count": 14190
+   },
+   "normal": {
+    "byteOffset": 28380,
+    "count": 18920
+   },
+   "uv": {
+    "byteOffset": 47300,
+    "count": 9460
+   },
+   "part": {
+    "byteOffset": 66220,
+    "count": 18920
+   },
+   "joints": {
+    "byteOffset": 85140,
+    "count": 18920
+   },
+   "weights": {
+    "byteOffset": 104060,
+    "count": 18920
+   },
+   "index": {
+    "byteOffset": 122980,
+    "count": 19002
+   },
+   "far": {
+    "byteOffset": 160984,
+    "count": 2820
+   },
+   "sha256": "156fedb7f9f136d029bbffe0eed6c8aa63f8bb1dbf526266bfe2055703953af1"
+  },
+  "crest:spine": {
+   "file": "./models/dragon-look/thunderdrake.bin",
+   "vertexCount": 6206,
+   "min": [
+    -0.031172571585127908,
+    1.5705807084323744,
+    0.5162978865904065
+   ],
+   "max": [
+    0.031215391220293823,
+    2.268063056899409,
+    1.0728295195799786
+   ],
+   "position": {
+    "byteOffset": 166624,
+    "count": 18618
+   },
+   "normal": {
+    "byteOffset": 203860,
+    "count": 24824
+   },
+   "uv": {
+    "byteOffset": 228684,
+    "count": 12412
+   },
+   "part": {
+    "byteOffset": 253508,
+    "count": 24824
+   },
+   "joints": {
+    "byteOffset": 278332,
+    "count": 24824
+   },
+   "weights": {
+    "byteOffset": 303156,
+    "count": 24824
+   },
+   "index": {
+    "byteOffset": 327980,
+    "count": 24876
+   },
+   "far": {
+    "byteOffset": 377732,
+    "count": 3339
+   },
+   "sha256": "156fedb7f9f136d029bbffe0eed6c8aa63f8bb1dbf526266bfe2055703953af1"
+  },
+  "horns:coral": {
+   "file": "./models/dragon-look/reefdrake.bin",
+   "vertexCount": 6754,
+   "min": [
+    -0.2333047053285822,
+    2.0089971663216324,
+    1.0118261680237137
+   ],
+   "max": [
+    0.23329966104534805,
+    2.4765661051771226,
+    1.266696364099653
+   ],
+   "position": {
+    "byteOffset": 0,
+    "count": 20262
+   },
+   "normal": {
+    "byteOffset": 40524,
+    "count": 27016
+   },
+   "uv": {
+    "byteOffset": 67540,
+    "count": 13508
+   },
+   "part": {
+    "byteOffset": 94556,
+    "count": 27016
+   },
+   "joints": {
+    "byteOffset": 121572,
+    "count": 27016
+   },
+   "weights": {
+    "byteOffset": 148588,
+    "count": 27016
+   },
+   "index": {
+    "byteOffset": 175604,
+    "count": 29334
+   },
+   "far": {
+    "byteOffset": 234272,
+    "count": 3891
+   },
+   "sha256": "cfc8eed1afdf531214a0451eb62efd7eae68bc689b2416ce8a9db95afda273b9"
+  },
+  "crest:fin": {
+   "file": "./models/dragon-look/reefdrake.bin",
+   "vertexCount": 4431,
+   "min": [
+    -0.03106932664770704,
+    1.5705807084323744,
+    0.5148138270721188
+   ],
+   "max": [
+    0.031197381428250893,
+    2.311465044465354,
+    1.0728295195799786
+   ],
+   "position": {
+    "byteOffset": 242056,
+    "count": 13293
+   },
+   "normal": {
+    "byteOffset": 268644,
+    "count": 17724
+   },
+   "uv": {
+    "byteOffset": 286368,
+    "count": 8862
+   },
+   "part": {
+    "byteOffset": 304092,
+    "count": 17724
+   },
+   "joints": {
+    "byteOffset": 321816,
+    "count": 17724
+   },
+   "weights": {
+    "byteOffset": 339540,
+    "count": 17724
+   },
+   "index": {
+    "byteOffset": 357264,
+    "count": 17766
+   },
+   "far": {
+    "byteOffset": 392796,
+    "count": 4680
+   },
+   "sha256": "cfc8eed1afdf531214a0451eb62efd7eae68bc689b2416ce8a9db95afda273b9"
+  },
+  "horns:ram": {
+   "file": "./models/dragon-look/honeydrake.bin",
+   "vertexCount": 6326,
+   "min": [
+    -0.261023661023661,
+    2.0005203101711686,
+    0.9637031751271273
+   ],
+   "max": [
+    0.261023661023661,
+    2.285667444848607,
+    1.2440241544057544
+   ],
+   "position": {
+    "byteOffset": 0,
+    "count": 18978
+   },
+   "normal": {
+    "byteOffset": 37956,
+    "count": 25304
+   },
+   "uv": {
+    "byteOffset": 63260,
+    "count": 12652
+   },
+   "part": {
+    "byteOffset": 88564,
+    "count": 25304
+   },
+   "joints": {
+    "byteOffset": 113868,
+    "count": 25304
+   },
+   "weights": {
+    "byteOffset": 139172,
+    "count": 25304
+   },
+   "index": {
+    "byteOffset": 164476,
+    "count": 27978
+   },
+   "far": {
+    "byteOffset": 220432,
+    "count": 4539
+   },
+   "sha256": "988fffd4455a1a0861afbec8cc265f9a229ae3557eeb55bdb3f6e6e624b20083"
+  },
+  "crest:brush": {
+   "file": "./models/dragon-look/honeydrake.bin",
+   "vertexCount": 10442,
+   "min": [
+    -0.04988364770802961,
+    1.57020054159108,
+    0.5168155204580447
+   ],
+   "max": [
+    0.048896828317371174,
+    2.2272736114115923,
+    1.072850340026072
+   ],
+   "position": {
+    "byteOffset": 229512,
+    "count": 31326
+   },
+   "normal": {
+    "byteOffset": 292164,
+    "count": 41768
+   },
+   "uv": {
+    "byteOffset": 333932,
+    "count": 20884
+   },
+   "part": {
+    "byteOffset": 375700,
+    "count": 41768
+   },
+   "joints": {
+    "byteOffset": 417468,
+    "count": 41768
+   },
+   "weights": {
+    "byteOffset": 459236,
+    "count": 41768
+   },
+   "index": {
+    "byteOffset": 501004,
+    "count": 43524
+   },
+   "far": {
+    "byteOffset": 588052,
+    "count": 5484
+   },
+   "sha256": "988fffd4455a1a0861afbec8cc265f9a229ae3557eeb55bdb3f6e6e624b20083"
+  },
+  "horns:twist": {
+   "file": "./models/dragon-look/peonydrake.bin",
+   "vertexCount": 4506,
+   "min": [
+    -0.2073217070200583,
+    2.0094255229461555,
+    0.9786286955781494
+   ],
+   "max": [
+    0.20731162610699128,
+    2.5009619236541236,
+    1.2443722091349576
+   ],
+   "position": {
+    "byteOffset": 0,
+    "count": 13518
+   },
+   "normal": {
+    "byteOffset": 27036,
+    "count": 18024
+   },
+   "uv": {
+    "byteOffset": 45060,
+    "count": 9012
+   },
+   "part": {
+    "byteOffset": 63084,
+    "count": 18024
+   },
+   "joints": {
+    "byteOffset": 81108,
+    "count": 18024
+   },
+   "weights": {
+    "byteOffset": 99132,
+    "count": 18024
+   },
+   "index": {
+    "byteOffset": 117156,
+    "count": 17838
+   },
+   "far": {
+    "byteOffset": 152832,
+    "count": 2682
+   },
+   "sha256": "07a2a7764fd6784b9318d0c8211eb9eb829a8666be0eb16ce1660458c99e8df6"
+  },
+  "crest:petal": {
+   "file": "./models/dragon-look/peonydrake.bin",
+   "vertexCount": 3123,
+   "min": [
+    -0.03106932664770704,
+    1.5705807084323744,
+    0.5128640271774315
+   ],
+   "max": [
+    0.031197381428250893,
+    2.2565242041103337,
+    1.0728295195799786
+   ],
+   "position": {
+    "byteOffset": 158196,
+    "count": 9369
+   },
+   "normal": {
+    "byteOffset": 176936,
+    "count": 12492
+   },
+   "uv": {
+    "byteOffset": 189428,
+    "count": 6246
+   },
+   "part": {
+    "byteOffset": 201920,
+    "count": 12492
+   },
+   "joints": {
+    "byteOffset": 214412,
+    "count": 12492
+   },
+   "weights": {
+    "byteOffset": 226904,
+    "count": 12492
+   },
+   "index": {
+    "byteOffset": 239396,
+    "count": 12654
+   },
+   "far": {
+    "byteOffset": 264704,
+    "count": 3618
+   },
+   "sha256": "07a2a7764fd6784b9318d0c8211eb9eb829a8666be0eb16ce1660458c99e8df6"
+  },
+  "horns:crescent": {
+   "file": "./models/dragon-look/moondrake.bin",
+   "vertexCount": 4282,
+   "min": [
+    -0.19870364635170867,
+    2.0092736313638015,
+    1.0679329668620556
+   ],
+   "max": [
+    0.19870243512926838,
+    2.5432327718437895,
+    1.2326773239095834
+   ],
+   "position": {
+    "byteOffset": 0,
+    "count": 12846
+   },
+   "normal": {
+    "byteOffset": 25692,
+    "count": 17128
+   },
+   "uv": {
+    "byteOffset": 42820,
+    "count": 8564
+   },
+   "part": {
+    "byteOffset": 59948,
+    "count": 17128
+   },
+   "joints": {
+    "byteOffset": 77076,
+    "count": 17128
+   },
+   "weights": {
+    "byteOffset": 94204,
+    "count": 17128
+   },
+   "index": {
+    "byteOffset": 111332,
+    "count": 16590
+   },
+   "far": {
+    "byteOffset": 144512,
+    "count": 2211
+   },
+   "sha256": "8986b48821529a6fa357e7cbbde76895fa0eb061beb5e225ef046b83f51b1c56"
+  },
+  "crest:veil": {
+   "file": "./models/dragon-look/moondrake.bin",
+   "vertexCount": 4076,
+   "min": [
+    -0.03106932664770704,
+    1.5705807084323744,
+    0.5104134096331272
+   ],
+   "max": [
+    0.031197381428250893,
+    2.2443576331902406,
+    1.0728295195799786
+   ],
+   "position": {
+    "byteOffset": 148936,
+    "count": 12228
+   },
+   "normal": {
+    "byteOffset": 173392,
+    "count": 16304
+   },
+   "uv": {
+    "byteOffset": 189696,
+    "count": 8152
+   },
+   "part": {
+    "byteOffset": 206000,
+    "count": 16304
+   },
+   "joints": {
+    "byteOffset": 222304,
+    "count": 16304
+   },
+   "weights": {
+    "byteOffset": 238608,
+    "count": 16304
+   },
+   "index": {
+    "byteOffset": 254912,
+    "count": 16344
+   },
+   "far": {
+    "byteOffset": 287600,
+    "count": 4059
+   },
+   "sha256": "8986b48821529a6fa357e7cbbde76895fa0eb061beb5e225ef046b83f51b1c56"
   }
  },
  "dragons": {
@@ -1393,6 +1957,30 @@
   "frostdrake": [
    "horns:lance",
    "crest:lance"
+  ],
+  "coaldrake": [
+   "horns:crown",
+   "crest:flame"
+  ],
+  "thunderdrake": [
+   "horns:bolt",
+   "crest:spine"
+  ],
+  "reefdrake": [
+   "horns:coral",
+   "crest:fin"
+  ],
+  "honeydrake": [
+   "horns:ram",
+   "crest:brush"
+  ],
+  "peonydrake": [
+   "horns:twist",
+   "crest:petal"
+  ],
+  "moondrake": [
+   "horns:crescent",
+   "crest:veil"
   ]
  },
  "pictures": {

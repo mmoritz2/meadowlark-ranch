@@ -35,21 +35,22 @@ export function dragonHorseProfile(key,row,variant){
 /* ---- loading -------------------------------------------------------------------------------------- */
 const bins=new Map(),pictures=new Map(),bodies=new Map();
 const reader=binary=>(Type,r)=>new Type(binary,r.byteOffset,r.count);
-/** Everything one of them needs: {scene, animations, dragonParts}, ready for the breed library. Skin and pictures are the same for all three. */
+/** Everything one of them needs: {scene, animations, dragonParts}, ready for the breed library. Skin and pictures are the same for all of them. */
 export async function loadDragonHorse({THREE,spec,manager,construct=fn=>fn()}){
  const c=spec.dragonLook.catalog,address=(file,sha)=>{const u=new URL(file,import.meta.url);u.searchParams.set('build',sha);return u.href;},once=(map,key,make)=>{if(!map.has(key))map.set(key,make().catch(e=>{map.delete(key);throw e;}));return map.get(key);};
  const get=(row,name,setup)=>{const u=address(row.file,row.sha256);return once(pictures,u,()=>new THREE.TextureLoader(manager).loadAsync(u).then(t=>{t.name=name;t.flipY=false;setup?.(t);return t;}));},P=c.pictures,sharp=t=>{t.anisotropy=4;},file=address(c.file,c.sha256);
- const [binary,relief,mask,web]=await Promise.all([once(bins,file,()=>fetch(file).then(r=>{if(!r.ok)throw Error('Dragon shape HTTP '+r.status);return r.arrayBuffer();})),get(P.relief,'Dragon scale relief',sharp),get(P.mask,'Dragon scale tones',sharp),get(P.web,'Dragon wing veins',t=>{t.anisotropy=4;t.wrapS=THREE.MirroredRepeatWrapping;}),loadAkhalMoves()]);
+ const shape=u=>once(bins,u,()=>fetch(u).then(r=>{if(!r.ok)throw Error('Dragon shape HTTP '+r.status);return r.arrayBuffer();})),parts=spec.dragonLook.parts,own=parts.map(k=>c.armour[k]?.file?address(c.armour[k].file,c.armour[k].sha256):file);   // the younger ones bring horns and crest in a small file of their own (tools/dragon-look/more.py)
+ const [binary,more,relief,mask,web]=await Promise.all([shape(file),Promise.all(own.map(shape)),get(P.relief,'Dragon scale relief',sharp),get(P.mask,'Dragon scale tones',sharp),get(P.web,'Dragon wing veins',t=>{t.anisotropy=4;t.wrapS=THREE.MirroredRepeatWrapping;}),loadAkhalMoves()]);
  if(!bodies.has(file))bodies.set(file,await construct(()=>readBody(THREE,c,reader(binary))));
  return construct(()=>{
   const gltf=prepareAkhalBody({THREE,gltf:{scene:standing(THREE,c,bodies.get(file),spec.dragonLook.key)},spec});
-  gltf.dragonParts={pictures:{relief,mask,web},armour:armourGeometry(THREE,c,spec.dragonLook.parts,reader(binary))};return gltf;});
+  gltf.dragonParts={pictures:{relief,mask,web},armour:armourGeometry(THREE,c,parts,more.map(reader))};return gltf;});
 }
-/* Each of the three carries itself in its own way: degrees added along the neck and at the head. The red one stands as
+/* Each of them carries itself in its own way: degrees added along the neck and at the head. The red one stands as
  * built, the green one reaches lower and further forward, the silver one stands highest. */
-const CARRIAGE=['DEF-neck_01','DEF-neck_02','DEF-neck_03','DEF-neck_04','DEF-neck_05','DEF-head'],BEARING={verdant:[-5,-2,0,2,4,2],frostdrake:[3,2,1,-1,-2,-2]};
+const CARRIAGE=['DEF-neck_01','DEF-neck_02','DEF-neck_03','DEF-neck_04','DEF-neck_05','DEF-head'],BEARING={verdant:[-5,-2,0,2,4,2],frostdrake:[3,2,1,-1,-2,-2],coaldrake:[7,4,1,-2,-4,-5],thunderdrake:[-1,0,2,3,1,1],reefdrake:[-3,-1,1,1,1,-2],honeydrake:[-4,-2,1,2,1,-4],peonydrake:[4,2,0,-2,-1,-3],moondrake:[2,0,-1,1,2,1]};
 // How far the upper lids hang over the eye of each, in degrees: a dragon's look. A blink closes what is left.
-const LIDS={emberdrake:9,verdant:6,frostdrake:10};
+const LIDS={emberdrake:9,verdant:6,frostdrake:10,coaldrake:11,thunderdrake:8,reefdrake:5,honeydrake:9,peonydrake:7,moondrake:10};
 const placesOf=(r,read)=>{const q=read(Uint16Array,r.position),out=new Float32Array(q.length);for(let k=0;k<q.length;k++)out[k]=r.min[k%3]+(r.max[k%3]-r.min[k%3])*q[k]/65535;return out;};
 function readBody(THREE,c,read){
  const dress=(r,indices,more={})=>{const n=read(Int16Array,r.normal),normal=new Float32Array(r.vertexCount*3);for(let i=0;i<r.vertexCount;i++)for(let k=0;k<3;k++)normal[i*3+k]=n[i*4+k]/32767;
@@ -70,10 +71,10 @@ function standing(THREE,c,made,key){
 }
 /** Called by the breed library for every single dragon, once it has bones and materials of its own. */
 export function dressDragonHorse({THREE,inst}){dressAkhalBody({THREE,inst,bare:true});inst.nativeFantasy=createDragonHorse({THREE,inst});inst.fantasyAppearance=inst.nativeFantasy.appearance;return inst;}
-function armourGeometry(THREE,c,parts,read){
+function armourGeometry(THREE,c,parts,readers){
  const rows=parts.map(k=>c.armour[k]);if(rows.some(r=>!r))throw Error('Dragon part missing');
  const n=rows.reduce((a,r)=>a+r.vertexCount,0),total=k=>rows.reduce((a,r)=>a+r[k].count,0),p=new Float32Array(n*3),nor=new Int8Array(n*4),uv=new Uint16Array(n*2),part=new Uint8Array(n*4),J=new Uint8Array(n*4),W=new Uint8Array(n*4),near=new Uint16Array(total('index')),far=new Uint16Array(total('far'));let v=0,i=0,f=0;
- for(const r of rows){p.set(placesOf(r,read),v*3);nor.set(read(Int8Array,r.normal),v*4);uv.set(read(Uint16Array,r.uv),v*2);part.set(read(Uint8Array,r.part),v*4);J.set(read(Uint8Array,r.joints),v*4);W.set(read(Uint8Array,r.weights),v*4);
+ for(const [at,r] of rows.entries()){const read=readers[at];p.set(placesOf(r,read),v*3);nor.set(read(Int8Array,r.normal),v*4);uv.set(read(Uint16Array,r.uv),v*2);part.set(read(Uint8Array,r.part),v*4);J.set(read(Uint8Array,r.joints),v*4);W.set(read(Uint8Array,r.weights),v*4);
   for(const x of read(Uint16Array,r.index))near[i++]=x+v;for(const x of read(Uint16Array,r.far))far[f++]=x+v;v+=r.vertexCount;}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,4,true));g.setAttribute('uv',new THREE.BufferAttribute(uv,2,true));g.setAttribute('dhPart',new THREE.BufferAttribute(part,4));g.setAttribute('skinIndex',new THREE.BufferAttribute(J,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(W,4,true));
  g.setIndex(new THREE.BufferAttribute(near,1));g.computeBoundingBox();g.computeBoundingSphere();
