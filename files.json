@@ -1,6 +1,6 @@
 {"note":"made by tools/make-file-list.mjs; make it again before every ship",
 "pages":{
-"ranch3d.html":"10940535c207c486"},"files":{
+"ranch3d.html":"a9423788465d89e1"},"files":{
 "assets/air-school-art.mjs":"a1e5ab4a59352676",
 "assets/air-school-courses.mjs":"5489c532756dbabd",
 "assets/air-school-rules.mjs":"72a394c912c7ccde",
@@ -2566,7 +2566,7 @@
 "assets/party/words.mjs":"bbd580800fab0277",
 "assets/pastoral-cover-refresh.mjs":"3656e568adc4c77d",
 "assets/pastoral-cover.mjs":"6cfb55a84183a3f5",
-"assets/pastoral-daylight-display.mjs":"70b0f8639cc50eee",
+"assets/pastoral-daylight-display.mjs":"967dbcdf0da3fac8",
 "assets/pastoral-fields.mjs":"924217d87864582b",
 "assets/pastoral-sky.js":"a68115a9558c9e9b",
 "assets/pastoral-woodland.mjs":"f3f3c9d04612cd19",
@@ -3644,8 +3644,8 @@
 "review/native-trot-reference-kit/white/trot-pilot-side.png":"699f6999b7067716",
 "review/native-trot-reference-kit/white/trot-shipped-hoof.png":"80d11a331f4139d9",
 "review/native-trot-reference-kit/white/trot-shipped-side.png":"eabcdd76a331d993",
-"start/f2ca548b79231ba8.js":"c0681b6e529c936c",
-"start/pack.json":"dc3ed7504297acc8",
+"start/7e6c4bb3f299b7fe.js":"f25ed4d3394c3563",
+"start/pack.json":"c307f9b1ca0be99c",
 "start/part-22R7EA6L.js":"f478bdb94f047faf",
 "start/part-27ENNLB7.js":"1993ddf5e84b4553",
 "start/part-2DXAC46P.js":"d9938ab58576b7c5",
@@ -3658,6 +3658,7 @@
 "start/part-3FKLW3PE.js":"e03d77740e1f5246",
 "start/part-3MHYDXQX.js":"0c995579050109da",
 "start/part-3MJKASNR.js":"34d8e39697a93660",
+"start/part-3V2R5ID2.js":"3f09add8ce9120b5",
 "start/part-3XBTWCPA.js":"c4488524638f65d0",
 "start/part-466YBSPE.js":"9fc16b8f756c6aa2",
 "start/part-4EW5Y6NR.js":"1b9726b94a1ad58d",
@@ -3815,7 +3816,6 @@
 "start/part-X33OX2WW.js":"5b21f4d4c233519a",
 "start/part-X3OSWAML.js":"cd00df06794e4db2",
 "start/part-XIC25BQP.js":"99f3a233a33c4202",
-"start/part-XLQMHQ7M.js":"e371ed0d013015f9",
 "start/part-XQITY2IK.js":"b2e102e1d6208ff0",
 "start/part-XW4ZJFHN.js":"bffd8131ea79bbbd",
 "start/part-XZYW5JWF.js":"4fbd4792d4a9c32e",
