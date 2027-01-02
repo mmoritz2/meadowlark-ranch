@@ -7,13 +7,13 @@ import path from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import * as THREE from '../assets/vendor/three/build/three.module.js';
-import {DRAGON_HORSE_KEYS,HORSE_SHAPED_DRAGONS,dressDragonHorse,loadDragonHorse,useDragonHorses} from '../assets/dragon-horse.js?v=crowns-1';
-import {DRAGON_HORSE_PALETTES,createDragonHide} from '../assets/dragon-horse-skin.js?v=brush-1';
+import {DRAGON_HORSE_KEYS,HORSE_SHAPED_DRAGONS,dressDragonHorse,loadDragonHorse,useDragonHorses} from '../assets/dragon-horse.js?v=dragon-family-1';
+import {DRAGON_HORSE_PALETTES,createDragonHide} from '../assets/dragon-horse-skin.js?v=dragon-family-1';
 import {WING_KIND,buildLeatherWings,leatherWingPose,leatherWingShape} from '../assets/leather-wings.js?v=dragon-akhal-1';
-import {TEAR,TEAR_PANELS,TEAR_ROWS,TEAR_SLOTS,WING_TEARS,nearTear,tearFrame,tearParts,wingTears} from '../assets/wing-tears.js?v=dragon-akhal-1';
+import {TEAR,TEAR_PANELS,TEAR_ROWS,TEAR_SLOTS,WING_TEARS,nearTear,tearFrame,tearParts,wingTears} from '../assets/wing-tears.js?v=dragon-family-1';
 import {AIR_LEGS,createAirLegs,createFlightBody,createLateTail} from '../assets/dragon-flight-body.mjs?v=dragon-akhal-1';
 import {DRAGON_VARIANTS,dragonBreathElement,dragonProfiles} from '../assets/dragon-roster.js';
-import {createDragonBreath,firelit} from '../assets/dragon-breath.js?v=dragon-horse-8';
+import {createDragonBreath,firelit} from '../assets/dragon-breath.js?v=dragon-family-1';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),ASSETS=path.join(ROOT,'assets'),read=f=>fs.readFileSync(path.join(ASSETS,f)),look=JSON.parse(read('models/dragon-look/manifest.json')),sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const whole=f=>{const b=read(f);return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);},bin=whole(look.file),ownFiles=[...new Set(Object.values(look.armour).map(a=>a.file).filter(Boolean))],FIRST=['emberdrake','verdant','frostdrake'];   // the first three share one file, every younger one has a small one of its own
 test('every file is the one the list names, and small',()=>{

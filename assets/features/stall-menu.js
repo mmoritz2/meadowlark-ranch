@@ -14,7 +14,7 @@
    same stall stands behind the same words. */
 import {icon} from '../menu-stall/icons.mjs?v=stall-menu-3';
 import {smallMemory} from '../small-memory.mjs?v=light-1';
-import {photoFor} from '../menu-stall/photos.mjs?v=month-1';
+import {photoFor} from '../menu-stall/photos.mjs?v=dragon-family-1';
 import {createWelcome} from '../welcome-picture.mjs?v=1';
 /* what the player last pressed, heard before any screen can keep the key to itself (the wardrobe and Horse Overview do) */
 let ears=null;for(const k of['pointerdown','click','keydown'])addEventListener(k,e=>ears?.(e),true);

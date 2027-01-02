@@ -1,5 +1,5 @@
 import {OLD_HORSE} from './old-horse-kit.mjs?v=1';
-import {HORSE_SHAPED_DRAGONS_ON,DRAGON_HORSE_KEYS} from './dragon-horse-switch.js?v=dragon-horse-8';
+import {HORSE_SHAPED_DRAGONS_ON,DRAGON_HORSE_KEYS} from './dragon-horse-switch.js?v=dragon-family-1';
 // Explicit opt-in native assets. Existing breed IDs and fantasy aliases stay separate.
 const common={nativeBreed:true,artistBreed:false,hero:false,fitScale:1,fitY:0,displayScale:1,nativeSupportsJump:false,nativeSupportsGallop:false,family:'native'};
 const gait=(clip,durationS,nominalSpeedMps,extra={})=>({clip,durationS,nominalSpeedMps,...extra});
