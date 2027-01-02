@@ -1,4 +1,5 @@
-// Original art-directed sky. Environment lighting is baked separately by Sky/PMREM.
+// The sky: photographs by day and in the evening (real-skies.mjs), and underneath a drawn one for the night and
+// for the first seconds. Environment lighting is baked separately by Sky/PMREM.
 // Keeping display colours here prevents exposure from washing a blue sky to grey.
 export function createPastoralSky(THREE) {
   const color = hex => new THREE.Color(hex);
@@ -18,6 +19,7 @@ export function createPastoralSky(THREE) {
       cloudField:{value:cloudNoiseTexture},cloudSteps:{value:12},
       sunPosition: {value: new THREE.Vector3(0.4, 0.7, 0.3)},
       day: {value: 1}, golden: {value: 0}, night: {value: 0}, rain: {value: 0}, dark: {value: 0}, bow: {value: 0}, mist: {value: 0}, haze: {value: color('#c9d3da')}, flash: {value: new THREE.Vector4(0,.12,1,0)}, time: {value: 0}, gain: {value: 1},
+      photoA: {value: null}, photoB: {value: null}, photoAHow: {value: new THREE.Vector2(1,1)}, photoBHow: {value: new THREE.Vector2(1,1)}, photoHere: {value: 0}, photoMix: {value: 0}, photoGain: {value: 1}, photoTurn: {value: new THREE.Vector2(0,0)}, photoEdge: {value: new THREE.Vector2(.015,.09)}, photoLow: {value: color('#8a8f98')},
       zenith: {value: color('#347fae')}, horizon: {value: color('#afd0e1')},
       dusk: {value: color('#edb18a')}, darkTop: {value: color('#09162e')},
       darkHorizon: {value: color('#253857')}
@@ -29,6 +31,12 @@ export function createPastoralSky(THREE) {
     fragmentShader: `varying vec3 vDirection;
       uniform vec3 sunPosition,zenith,horizon,dusk,darkTop,darkHorizon;
       uniform float day,golden,night,rain,dark,bow,mist,time;uniform vec3 haze;uniform vec4 flash;uniform float gain;uniform sampler2D cloudField;uniform int cloudSteps;
+      uniform sampler2D photoA,photoB;uniform vec2 photoAHow,photoBHow,photoEdge;uniform vec2 photoTurn;uniform float photoHere,photoMix,photoGain;
+      /* A photographed sky, the sun in its middle: turned to the real sun, and pulled up or pressed down so that the heights
+         agree, which leaves the horizon where it is. How: that stretch, and how much of the sun the clouds let through. */
+      vec3 photoSky(sampler2D p,float stretch,vec3 d,float u){
+        return texture2D(p,vec2(u,atan(max(d.y,0.)*stretch,length(d.xz))/1.5707963267949)).rgb;
+      }
       // The cloud field is world-anchored, so the main and reflected camera see
       // the same sky. Smooth deterministic samples replace per-pixel ray jitter.
       vec2 fieldNoiseChannels(vec2 p){
@@ -107,14 +115,28 @@ export function createPastoralSky(THREE) {
         vec3 sd=normalize(sunPosition);
         // Thin high cloud behind smaller fair-weather banks. Analytic layers
         // have no marching-step bands and remain quiet while the camera moves.
-        vec4 high=cloudLayer(d,sd,1100.,true);
-        vec4 low=cloudLayer(d,sd,420.,false);
+        // Where the photograph covers the sky, nothing of this is drawn.
+        vec4 high=vec4(0.),low=vec4(0.);
+        if(photoHere<.999){high=cloudLayer(d,sd,1100.,true);low=cloudLayer(d,sd,420.,false);}
         sky=sky*(1.-high.a)+high.rgb;
         sky=sky*(1.-low.a)+low.rgb;
         float cloud=1.-(1.-high.a)*(1.-low.a);
-        float sunDot=max(dot(d,normalize(sunPosition)),0.0);
+        float sunDot=max(dot(d,sd),0.0);
+        float photoPart=0.;
+        if(photoHere>0.){
+          float u=(atan(d.z,d.x)/6.283185307179586-photoTurn.x)*photoTurn.y+.5,open=mix(photoAHow.y,photoBHow.y,photoMix);
+          vec3 photo=photoSky(photoA,photoAHow.x,d,u);
+          if(photoMix>0.)photo=mix(photo,photoSky(photoB,photoBHow.x,d,u),photoMix);
+          // The picture runs on right up to the sun and closes in warm white glare under the drawn disc; a low sun is smaller and warmer.
+          float near=clamp((sunDot-.99813)/.00187,0.,1.);
+          photo=mix(photo,max(photo,mix(vec3(1.,.985,.95),vec3(1.,.90,.70),golden)),mix(smoothstep(0.,.82,near),near*near*near*near,golden)*open);
+          photoPart=photoHere*smoothstep(photoEdge.x,photoEdge.y,d.y);
+          sky=mix(sky,photo*photoGain,photoPart);
+          cloud=mix(cloud,1.-open,photoPart);low.a=mix(low.a,dark,photoPart);
+        }
         sky+=vec3(0.18,0.14,0.09)*pow(sunDot,18.0)*day*(1.0-rain)*(1.-cloud);
-        sky=mix(sky,vec3(1.0,0.91,0.68),smoothstep(0.99976,0.99987,sunDot)*day*(1.0-rain)*(1.-cloud));
+        // In the photograph's glare the disc has to be the brightest thing, not a yellow coin.
+        sky=mix(sky,mix(vec3(1.0,0.91,0.68),vec3(1.60,1.50,1.32),photoPart*(1.-golden)),smoothstep(0.99976,0.99987,sunDot)*day*(1.0-rain)*(1.-cloud));
         // Clear sky holds a deep, clean blue; cloud and haze stay neutral.
         float l=dot(sky,vec3(0.2126,0.7152,0.0722));
         float blue=smoothstep(.10,.45,(sky.b-max(sky.r,sky.g))/max(sky.b,.001))*daylight*(1.-golden)*(1.-rain);

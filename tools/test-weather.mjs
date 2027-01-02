@@ -6,7 +6,6 @@ import * as THREE from '../assets/vendor/three/build/three.module.js';
 import {KINDS,NEXT,KEYS,WISH,createSky,follow,stay,gust} from '../assets/weather/sky-plan.mjs';
 import {WIND,WORDS,bend,breezy} from '../assets/weather/wind.mjs';
 import {createPastoralSky} from '../assets/pastoral-sky.js';
-import {attachPastoralDaylightDisplay} from '../assets/pastoral-daylight-display.mjs';
 import {DEVICE_KEYS} from '../assets/ranch-shape.mjs';
 const read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
 const dice=(seed=7)=>()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
@@ -51,12 +50,4 @@ test('the sky paints cloud, storm, far lightning and a rainbow opposite the sun'
 test('the wish about the weather belongs to the device, and the old three-line weather is gone',()=>{
  assert(DEVICE_KEYS.includes('skyWish'));const h=read('ranch3d.html');assert.equal(h.split("G.run('sky',").length,2);assert(!h.includes("weather.mode='rain'"));assert(!/weather\.mode==='rain'\?/.test(h));
  const f=read('assets/features/weather.js');for(const w of ['No storms','Always fair'])assert(f.includes(w));assert(f.includes('a11y?.motion'),'no flashes for who asked for less movement');
-});
-test('the photographed day sky fits into the living sky, shows in fair weather and gives way to cloud and rain',()=>{
- const m=createPastoralSky(THREE),U=m.uniforms,was=m.fragmentShader,texture=new THREE.DataTexture(new Uint16Array(4),2048,1024,THREE.RGBAFormat,THREE.HalfFloatType);texture.colorSpace=THREE.LinearSRGBColorSpace;texture.flipY=true;
- const show=attachPastoralDaylightDisplay({THREE,material:m,texture,initialStrength:1});assert(m.fragmentShader!==was&&m.fragmentShader.includes('sky=mix(sky,photo,photoMix)'));U.sunPosition.value.set(.4,.8,-.3);
- const after=(rain,dark)=>{U.rain.value=rain;U.dark.value=dark;for(let i=0;i<120;i++){U.time.value+=.1;m.onBeforeRender();}return U.daylightPhotoWeight.value;};
- assert(after(0,0)>.99,'fair');assert(after(.5,.34)<.01,'grey');assert(after(1e-9,1e-9)>.99,'and it comes back, though the rain only ever dies away');assert(after(0,.72)<.01,'before the storm');
- // the islands put the valley away and keep the sky by its name: a renamed sky is a black one
- for(const f of ['assets/sky-isles/world.js','assets/features/world-atmosphere.js'])assert(read(f).includes(`name==='${m.name}'`),f);show.dispose();
 });

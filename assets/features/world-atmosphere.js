@@ -497,7 +497,7 @@ export function install(G){
   /* -- the night sky -- */
   const nightSky=cl(K.night*1.25,0,1)*Math.pow(1-cl(Math.max(rain,A.mist||0),0,1),1.6);   // no star shines through a cloud
   A.nightSky=nightSky;
-  starM.visible=nightSky>0.02;starM.material.uniforms.uOp.value=nightSky;
+  starM.visible=nightSky>0.02;starM.material.uniforms.uOp.value=nightSky*(1-.85*(SU?.photoHere?.value||0));
   starM.material.uniforms.uTime.value=t;
   starM.material.uniforms.uPix.value=renderer.getPixelRatio();   // the quality picker changes it under us
   if(starM.visible)starM.position.copy(camera.position);
@@ -626,6 +626,8 @@ export function install(G){
    _fog.lerp(C_FOG_NIGHT,nightReadability);
    A.desertHaze=REG.badland*sstep(e,22,44)*(1-rain);
    _fog.lerp(_tmp.setHex(0xd6ba93).multiplyScalar(lum),A.desertHaze*.16);
+   // In the evening and under rain the far hills stand in the haze of the sky that is really there (real-skies.mjs).
+   if(SU?.photoHere?.value>0){const shut=sstep(rain,.35,.6);_fog.lerp(_tmp.copy(SU.photoLow.value).multiplyScalar((1-.14*shut)/SM.eye),SU.photoHere.value*Math.max(.8*(1-sstep(e,15,25)),shut));}
    if(REG.snow>0.02)_fog.lerp(_tmp.setHex(0xdfe8f0).lerp(C_NIGHT_HOR,1-K.day).multiplyScalar(lum),REG.snow*0.45);
    _fogSm.lerp(_fog,blend(2.2));      // so a shower arriving is a change in weather, not a cut
    scene.fog.color.copy(_fogSm);
@@ -660,7 +662,7 @@ export function install(G){
    const air=G.worldFinish.air;
    air.color.copy(sun.color).lerp(_glow,K.horizon*.5);
    air.sun.copy(sun.position).sub(sun.target.position).normalize();
-   air.amount=SM.air;air.density=scene.fog?scene.fog.density:.0015;
+   air.amount=SM.air*(1-.9*(A.rain||0));air.density=scene.fog?scene.fog.density:.0015;
   }
  });
 

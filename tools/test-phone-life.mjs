@@ -1,6 +1,6 @@
 // A phone that closed the ranch starts it one step lighter (assets/small-memory.mjs).  node --test tools/test-phone-life.mjs
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
-import {phoneLife,LIGHT,clearUp,smallMemory} from '../assets/small-memory.mjs';import {halfSky} from '../assets/half-sky.mjs';import {renderPixelRatio} from '../assets/render-budget.js';
+import {phoneLife,LIGHT,clearUp,smallMemory} from '../assets/small-memory.mjs';import {renderPixelRatio} from '../assets/render-budget.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8'),IPHONE='Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X)';
 function phone({side=393,agent=IPHONE,memory,computer=false}={}){
  const kept=new Map(),store={getItem:k=>kept.get(k)??null,setItem:(k,v)=>kept.set(k,v)};let t=1e9;
@@ -66,12 +66,8 @@ test('every step is lighter than the one before',()=>{
  for(let k=1;k<LIGHT.length;k++)for(const key of ['cell','ratio','trees'])assert.ok(LIGHT[k][key]<LIGHT[k-1][key],key);
  assert.equal(renderPixelRatio(844,390,3,'high',LIGHT[1].ratio),1.5);assert.equal(renderPixelRatio(844,390,3,'low',LIGHT[0].ratio),1.5);assert.equal(renderPixelRatio(844,390,3,'high'),2);
 });
-test('the sky at half its size keeps its light, row by row',()=>{
- const image={width:4,height:2,data:Uint16Array.from({length:32},(_,i)=>i*100)};halfSky(image);assert.equal(image.width,2);assert.equal(image.height,1);assert.equal(image.data.length,8);
- assert.equal(image.data[0],(0+400+1600+2000)/4);assert.equal(image.data[5],(900+1300+2500+2900)/4);const odd={width:3,height:3,data:new Uint16Array(36)};assert.equal(halfSky(odd).width,3);
-});
 test('clearing up asks Safari only, and gives everything back',async()=>{assert.equal(await clearUp({webkit:false}),0);assert.equal(await clearUp({webkit:true,block:64,wait:async()=>{}}),13);});
 test('the page uses it',()=>{
- const page=read('ranch3d.html');for(const s of ["'webglcontextlost',()=>{if(document.visibilityState!=='hidden')G.life.tooMuch()","G.life.riding()",'most:SMALL?.cell','layer:SMALL?.ground','shrink:SMALL?.sky'])assert.ok(page.includes(s),s);
+ const page=read('ranch3d.html');for(const s of ["'webglcontextlost',()=>{if(document.visibilityState!=='hidden')G.life.tooMuch()","G.life.riding()",'most:SMALL?.cell','layer:SMALL?.ground','small:!!SMALL'])assert.ok(page.includes(s),s);
  assert.match(read('assets/world-photoscans.js'),/G\.small\?750000\*light/);assert.match(read('assets/endless/world.mjs'),/!G\.small&&/);assert.match(read('assets/features/account-economy.js'),/acct:light:/);
 });

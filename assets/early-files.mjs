@@ -2,6 +2,8 @@
 // are fetched into the browser's cache as soon as the world block is done, beside the big files; the code that needs
 // them finds them there. The addresses must be exactly those the code uses (tools/test-early-files.mjs).
 import {packedAddress} from './packed-models.mjs';
+import {firstSky} from './sky-days.mjs?v=1';
+import {smallMemory} from './small-memory.mjs?v=light-1';
 // Big models are asked for in their packed form, as GLTFLoader does.
 const sent=f=>packedAddress(f)||f;
 export const EARLY_FILES=[
@@ -50,7 +52,7 @@ export const AHEAD_FILES=[
  ...each(T+'realism/','siding_albedo.jpg siding_normal.jpg foliage_branch_rgba.webp foliage_needle_rgba.webp'),
  ...EARLY_FILES,
  // the trees and stones, the sky
- ...each(W,'tree_small_02 pine_tree_01 island_tree_01 fir_sapling_medium jacaranda_tree','.glb'),W+'upright_broadleaf_01.glb?v=full-crown-3',T+'sky/kloofendal48d_2k.hdr',
+ ...each(W,'tree_small_02 pine_tree_01 island_tree_01 fir_sapling_medium jacaranda_tree','.glb'),W+'upright_broadleaf_01.glb?v=full-crown-3',T+firstSky(!!smallMemory()),
  ...each(W,'pine_sapling_small rock_moss_set_01 dead_tree_trunk_02 rock_face_02 namaqualand_cliff_02','.glb'),...each(M+'world/undergrowth/','fern_02 shrub_03','.glb'),...each(M+'world/hedge/','hedge_shoots_diff hedge_shoots_light','.webp'),M+'world/builder/wild_rooibos_bush.glb',M+'oasis/next_spring_palm.glb',
 ];
 function runner(){
