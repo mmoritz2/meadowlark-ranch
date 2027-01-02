@@ -23,6 +23,8 @@ export function createTravelMist({doc=document,now=()=>performance.now(),later=s
  return {count,get on(){return t0>=0;},open,
   /** While the mist closes the last picture stands still, so nobody sees the jump. */
   get holds(){return t0>=0&&now()-t0<CLOSE;},
+  /** Closed, and something has still to arrive: nobody sees a picture now, so the work in between may take longer. */
+  get waits(){return t0>=0&&!!until&&now()-t0>=CLOSE;},
   /** `ready` keeps it closed until something has arrived, but never longer than `most`. While `clear()` says so (pictures made step
       by step, a headset, the start of the game) there is no mist; the answer tells whether there is. */
   cover(label,night=false,{small='On the way to',ready=null,most=MOST}={}){if(clear())return false;if(!el)build();name.textContent=label;over.textContent=small;until=ready;el.classList.toggle('night',!!night);void el.offsetWidth;el.classList.add('on');t0=now();calm=0;last=0;count.shown++;clearTimeout(timer);timer=later(open,most+400);return true;},

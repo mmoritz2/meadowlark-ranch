@@ -4,7 +4,7 @@
    with price, a star rating with perks for the player and for stalled horses, passive stall
    bonuses, stall management (tack any horse, hitch a horse to a post, stall cards), decor
    gems that feed club points, a build mode with a meter and party eligibility, and ranch
-   parties (public gated on builder points, private for friends, with a party game).
+   parties (the whole club can be asked from 320 builder points on; the party itself is features/party.js).
    Owned inline seams: DECOR_CAT/openBuild/placeAt (move mode, gems, snap), pastureMax,
    ranchPts/ranchMul, BARN_ROW/refreshBarn, tackLockerHtml/tackAct (tackIdx), startParty and
    the chat party payload, all exposed to this file through G.ranchSys. Nothing runs at
@@ -58,9 +58,8 @@ export function install(G){
  const CATS=[['all','🧺 All'],['yard','🪵 Yard'],['animals','🐔 Animals & beds'],['garden','🌷 Garden'],['stable','🏠 Stable'],['indoor','🛋️ Indoor'],['build','🧱 Walls & floors'],['seasonal','🍂 Seasonal'],['sets','🐉 Sets']];
  const STALL_BONUS={xpPerH:4,happyPerH:6,stamSxpPerH:2};
  const PARTY_PTS=LV[3];                                  // 320 — the free equivalent of the 4,000-point gate, a real build goal on this ladder
- const PARTY_LEN={short:90,long:180,epic:300};
- const PARTY_GAMES=[['dance','💃 Dance circle','everyone emotes together — press 1 to 5'],['hide','🙈 Hide and seek','the host counts to thirty; hide within forty strides'],['weave','🎯 Lantern weave','weave the lantern posts without touching one'],['photo','📸 Photo parade','line up by the banner for a group shot']];
- G.net.words?.add('game',PARTY_GAMES.map(g=>g[1]));
+ const PARTY_GAMES=['Lantern party'];                       // what a friend's message may say; the party itself is features/party.js
+ G.net.words?.add('game',PARTY_GAMES);
  const RANCH_STAR_RULES=[
   ['6 kinds of piece placed',s=>uniqueDecorTypes(s)>=6],
   ['12 kinds of piece placed',s=>uniqueDecorTypes(s)>=12],
@@ -161,7 +160,7 @@ export function install(G){
   C.care={}; for(const def of new Set([ranchOf(C.home),...buildingsOf(s,C.home).map(o=>o.def),...C.sets.map(k=>DECOR_SETS[k])]))for(const k in (def&&def.care)||{})C.care[k]=(C.care[k]||0)+def.care[k];
   R.refreshLevel(); }
  const API={
-  RANCHES,SLOTS,BUILDINGS,DECOR_SETS,STALL_BONUS,PARTY_PTS,PARTY_LEN,PARTY_GAMES,RANCH_STAR_RULES,
+  RANCHES,SLOTS,BUILDINGS,DECOR_SETS,STALL_BONUS,PARTY_PTS,PARTY_GAMES,RANCH_STAR_RULES,
   tackFor:null,
   pastureBase(s){return homeRanch(s).pasture+2*countB(s,homeId(s),'paddock');},
   extraPts,ranchStars,setsDone,decorSetsDone,barnCap,uniqueDecorTypes,homeRanch,homeId,ownedRanches,buildingsOf,refreshCaches,
@@ -315,7 +314,7 @@ export function install(G){
  const meter=(pts,L)=>{const lo=LV[L-1]||0,hi=LV[L];const f=hi?Math.max(0,Math.min(1,(pts-lo)/(hi-lo))):1;return '<div class="crow" style="gap:8px;align-items:center"><span style="font-size:12px;font-weight:700;flex:none">🧱 '+pts+' pts</span><div class="cbar"><div style="width:'+Math.round(f*100)+'%;height:100%;background:linear-gradient(90deg,#a9d67f,#5f9d3e)"></div></div><span style="font-size:11px;color:#8c7a63;flex:none">'+(hi?'Lv '+(L+1)+' at '+hi:'max level')+'</span></div>';};
  const priceTxt=c=>c.gems&&!c.price?c.gems+'💎':(c.price||0)+'🪙';   // a piece with both prices is placed for coins from here
  function seasonId(){try{return G.time.seasonNow().def.id;}catch(e){return 'bloom';}}
- function partyLine(s){const pts=ranchPts(s);return pts>=PARTY_PTS?'🎉 Ranch party: ready ✅ — throw one from 🌐 Club':'🎉 Public ranch party: needs '+(PARTY_PTS-pts)+' more builder points ('+pts+'/'+PARTY_PTS+') · private parties are always open';}
+ function partyLine(s){const pts=ranchPts(s);return pts>=PARTY_PTS?'🎉 Your parties: the whole club can be invited ✅':'🎉 Inviting the whole club to a party needs '+(PARTY_PTS-pts)+' more builder points ('+pts+'/'+PARTY_PTS+') · you can always give a party for friends';}
  function piecesTab(sv){
   sv.decor=sv.decor||[]; const pts=ranchPts(sv), L=R.ranchLevel(sv), stars=ranchStars(sv), sid=seasonId();
   let html=meter(pts,L);
@@ -362,15 +361,6 @@ export function install(G){
  G.ui.stableRow((h,i)=>{const ri=H.rideIdx();let o='<button data-fx="ranch:tack:'+i+'" title="Tack and un-tack this horse">🐎 Tack</button>';if(i!==ri&&!h.out){o+=h.hitch?'<button data-fx="ranch:unhitch:'+i+'" class="claimBtn" title="Back to the barn">⛓️ Hitched</button>':'<button data-fx="ranch:hitch:'+i+'" title="Tie up at a free hitching post">⛓️</button>';}return o;});
  G.ui.section('tackHeader',(s,ti)=>'<div class="crow" style="gap:6px"><span class="lbl">Dressing</span><select data-fxin="ranch:tackfor">'+s.horses.map((h,i)=>'<option value="'+i+'"'+(i===ti?' selected':'')+'>'+(i===H.rideIdx()?'🏇 ':h.out?'🌿 ':h.hitch?'⛓️ ':'🏠 ')+h.name+'</option>').join('')+'</select><span style="font-size:11px;color:#8c7a63">any horse — in the barn, at grass or at a post</span></div>');
  G.ui.moneyRow(s=>'<div class="evrow">⭐ <b>'+ranchStars(s)+'-star ranch</b><span>boarders pay +'+Math.round((R.ranchMul('board')-1)*100)+'% · stalled horses gain +'+Math.round((R.ranchMul('stall')-1)*100)+'% · '+setsDone(s).length+' decor set'+(setsDone(s).length===1?'':'s')+' complete</span></div>');
- /* party planner in the club panel */
- const pp={priv:false,len:'short',game:''};
- G.ui.onlineSection(s=>{const pts=ranchPts(s),ok=pts>=PARTY_PTS,fr=Object.keys(s.friends||{}).length;
-  return '<div style="font-size:12px;color:#8c7a63;margin-top:-4px">'+(ok?'✅ Public parties unlocked ('+pts+' builder points)':'🏗️ Public parties need '+PARTY_PTS+' builder points — you have '+pts+'. Private parties are always open.')+'</div>'
-  +'<div class="crow" style="gap:6px;flex-wrap:wrap"><select data-fxin="ranch:ppriv"><option value="0"'+(pp.priv?'':' selected')+(ok?'':' disabled')+'>🌐 Public — the whole club</option><option value="1"'+(pp.priv?' selected':'')+'>🔒 Private — '+fr+' friend'+(fr===1?'':'s')+'</option></select>'
-  +'<select data-fxin="ranch:plen">'+Object.keys(PARTY_LEN).map(k=>'<option value="'+k+'"'+(pp.len===k?' selected':'')+'>'+k+' · '+(PARTY_LEN[k]/60)+' min</option>').join('')+'</select>'
-  +'<select data-fxin="ranch:pgame"><option value="">no game</option>'+PARTY_GAMES.map(g=>'<option value="'+g[0]+'"'+(pp.game===g[0]?' selected':'')+'>'+g[1]+'</option>').join('')+'</select>'
-  +'<button data-fx="ranch:party" '+(R.party()?'disabled':(pp.priv||ok?'class="claimBtn"':''))+'>🎉 Throw it at '+homeRanch(s).label.split(' ')[0]+'</button></div>'
-  +'<span style="font-size:11px;color:#8c7a63">Parties happen at your home ranch. A game is a roleplay prompt for everyone who comes: '+PARTY_GAMES.map(g=>g[1]).join(', ')+'.</span>';});
  /* one dispatcher */
  G.ui.action('ranch',(a,el)=>{
   const op=a[0];
@@ -388,12 +378,7 @@ export function install(G){
   else if(op==='tackfor'){API.tackFor=+el.value;G.ui.openShop('tack');}
   else if(op==='hitch'){const s=S.fresh();const posts=freePosts(s);if(!posts.length){toast('No free hitching post — place one from 🏗️ Build (Stable shelf).');return;}hitch(+a[1],posts[0].id);}
   else if(op==='unhitch'){hitch(+a[1],null);}
-  else if(op==='ppriv'){pp.priv=el.value==='1';}
-  else if(op==='plen'){pp.len=el.value;}
-  else if(op==='pgame'){pp.game=el.value;}
-  else if(op==='party'){ const s=S.fresh(); const opts={priv:pp.priv,len:PARTY_LEN[pp.len]||90,game:(PARTY_GAMES.find(g=>g[0]===pp.game)||[])[1]||null,to:pp.priv?Object.keys(s.friends||{}).slice(0,40):undefined};
-   if(pp.priv&&!opts.to.length)toast('🔒 No friends on your list yet — befriend riders in the Club roster. The party is still on for you.');
-   if(R.startParty(null,false,opts)){const p=$('onlinePanel');if(p&&p.style.display==='flex'){p.style.display='none';G.ui.openOnline();}} }
+  else if(op==='party')G.party?.open?.();
  });
 
  /* ================= 9. parties ================= */
@@ -402,11 +387,9 @@ export function install(G){
  G.on('chat',(m,nm)=>{ if(!m.party||typeof m.party!=='object')return; const p=m.party;
   if(p.priv){ const to=Array.isArray(p.to)?p.to.map(x=>String(x).slice(0,14)):[]; if(!to.includes(G.net.myName())){m.party=null;return;} }
   m.party={priv:!!p.priv,x:Math.max(-450,Math.min(450,num(p.x,0))),z:Math.max(-450,Math.min(450,num(p.z,5))),len:Math.max(30,Math.min(600,num(p.len,90))),game:p.game?String(p.game).slice(0,24):null}; });
- let partyHint=null, markersOn=false;
+ let markersOn=false;
  G.on('tick',(dt,t)=>{
   if(standing.length)tickStanding(dt,t);
-  const pt=R.party(); if(pt&&pt.game){ const P=H.player; if(Math.hypot(P.pos.x-pt.x,P.pos.z-pt.z)<25){ if(partyHint!==pt){partyHint=pt;const g=PARTY_GAMES.find(x=>x[1]===pt.game);toast('🎉 Party game: '+pt.game+(g?' — '+g[2]:''));} const c=$('ctx'); if(c&&c.style.display==='none'){c.style.display='block';c.textContent='🎉 '+pt.game;} } }
-  else if(!pt)partyHint=null;
   const b=R.build; const on=!!(b.type||b.move||b.remove)||(($('buildPanel')||{}).style||{}).display==='flex'; if(on!==markersOn){markersOn=on;showMarkers(on);}
  });
 
@@ -419,7 +402,7 @@ export function install(G){
  G.quest.addAch({id:'star5',icon:'🌟',label:'Five-star ranch',desc:'Reach a 5-star ranch rating',v:s=>ranchStars(s),goal:5,r:{g:8,k:2}});
  G.quest.addAch({id:'stall500',icon:'🛏️',label:'Well rested',desc:'Earn 500 XP from stalled horses',v:s=>(s.stats&&s.stats.stallXp)||0,goal:500,r:{c:400}});
  G.quest.addAch({id:'decorGems50',icon:'💎',label:'Premium decorator',desc:'Spend 50 gems on decor',v:s=>(s.stats&&s.stats.decorGems)||0,goal:50,r:{c:600,k:1}});
- G.quest.addAch({id:'host3',icon:'🎉',label:'Party host',desc:'Throw 3 ranch parties',v:s=>(s.stats&&s.stats.parties)||0,goal:3,r:{c:300}});
+ G.quest.addAch({id:'host3',icon:'🎉',label:'Party host',desc:'Give 3 parties on the Lantern Meadow',v:s=>(s.stats&&s.stats.parties)||0,goal:3,r:{c:300}});
  G.quest.addAch({id:'hitch1',icon:'⛓️',label:'Tied up',desc:'Hitch a horse to a post',v:s=>(s.life&&s.life.hitch)||0,goal:1,r:{c:80}});
  /* Daily rows. story-quests normalises every row it can see to sp:10 when it installs, and
     it installs before this package — so these carry their Merit Stars themselves. A row
@@ -444,5 +427,5 @@ export function install(G){
   setTimeout(()=>{ try{ if(moved)H.rebuildAll(); else rebuildStanding(); if(got>=3)toast('✨ Your stalled horses gained '+got+' XP while you were away.'); }catch(e){} },4500);   // after rebuildDecor's own 4 s timer, so posts and buildings exist; a moved home re-seats the herd and the barn row
  });
  /* fast travel to an owned ranch (FT rows carry a 4th tag; buildFtBar ignores it) */
- Object.assign(API,{buyRanch,setHome,buyLand,placeBuilding,demolish,hitch,freePosts,rebuildStanding,syncBuildings,built,standing:()=>standing,applyHome,piecesTab,landTab,ranchesTab,partyPrefs:pp,barnCap,ranchPts,stallTick,setProgress,openCard});
+ Object.assign(API,{buyRanch,setHome,buyLand,placeBuilding,demolish,hitch,freePosts,rebuildStanding,syncBuildings,built,standing:()=>standing,applyHome,piecesTab,landTab,ranchesTab,barnCap,ranchPts,stallTick,setProgress,openCard});
 }

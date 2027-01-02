@@ -222,7 +222,7 @@ def unmarked(a,L):  # no slogans, pictures or maker's tabs on anyone's clothes
 def head_paint(a,name,target,L,raw):
     n=L.shape[0];x,y=grid(n);sk=skin(L)
     if name=='neckline':   # a plain tee under an open collar: ribbed edge, seam, soft folds
-        line=float(NECK.get(a,.655))-.22*np.abs(x-.5);d=y-line;w=ss(0,.0022,d)*neck_island(raw,x,y)
+        line=float(NECK.get(a,.655))-.22*np.abs(x-.5);d=y-line;w=ss(0,.0022,d)*neck_island(raw,x,y)*(binary_dilation(PIECES[0],iterations=30)&~PIECES[1]&~eye_tiles(x,y)&~((x<.18)&(y>.63)))   # only where the neck is: eyes, teeth and loose hair lie on the same sheet
         t=hexlab(target)*[.94,.8,.8];rib=np.sin(x*n*.55)*1.1*(d<.022);soft=gaussian_filter(L[...,0],6);o=np.empty_like(L)
         o[...,0]=np.clip(t[0]+(soft-soft[(w>.5)].mean())*.35+rib-5*np.exp(-((d-.024)/.0022)**2)-7*np.exp(-(d/.003)**2),0,100);o[...,1:]=t[1:]
         return L*(1-w[...,None])+o*w[...,None]

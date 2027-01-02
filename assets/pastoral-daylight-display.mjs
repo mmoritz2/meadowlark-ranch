@@ -40,7 +40,7 @@ export function attachPastoralDaylightDisplay({THREE:T,material,texture=null,ini
           sky=mix(sky,photo,photoMix);daylightDisc=photoMix;
         }
 `;
- let fragment=oldFragment;const edits=[['uniform float day,golden,night,rain,time;',declarations],['      // The cloud field is world-anchored',rotate],['        float cloud=1.-(1.-high.a)*(1.-low.a);',blend]];
+ let fragment=oldFragment;const edits=[['uniform float day,golden,night,rain,dark,bow,mist,time;',declarations],['      // The cloud field is world-anchored',rotate],['        float cloud=1.-(1.-high.a)*(1.-low.a);',blend]];
  for(const [marker,code]of edits){if(fragment.split(marker).length!==2)throw Error('Original sky shader marker changed');fragment=fragment.replace(marker,code+marker);}
  // In the photograph's glare the disc has to be the brightest thing, not a yellow coin.
  const disc='sky=mix(sky,vec3(1.0,0.91,0.68),smoothstep(';if(fragment.split(disc).length!==2)throw Error('Original sky shader marker changed');
@@ -52,7 +52,7 @@ export function attachPastoralDaylightDisplay({THREE:T,material,texture=null,ini
   const dt=lastTime===null?0:Math.max(0,Math.min(.25,t-lastTime));lastTime=t;
   // Existing time is read, never advanced here. Same-time reflection/draw passes
   // get the same fade; photos/static time cannot multiply the fade rate.
-  const target=rain>0?0:requestedStrength,tau=target>weight?settings.fadeInSeconds:settings.fadeOutSeconds;weight+=(target-weight)*(1-Math.exp(-dt/tau));
+  /* the living weather: the photograph is the fair sky, and gives way to cloud, storm and rain */const gone=(v,a,b)=>{const k=Math.max(0,Math.min(1,((+v||0)-a)/(b-a)));return 1-k*k*(3-2*k);},target=requestedStrength*gone(rain,.12,.4)*gone(U.dark?.value,.05,.22),tau=target>weight?settings.fadeInSeconds:settings.fadeOutSeconds;weight+=(target-weight)*(1-Math.exp(-dt/tau));
   worldSun.normalize();
   // A yaw keeps horizon/zenith fixed. Positive vertical slope scale aligns the
   // sunny source elevation without rotating below-horizon fill into the sky.

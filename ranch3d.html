@@ -5675,7 +5675,7 @@ const takesTurn=(opts,asset)=>!!opts.inTurn&&HORSE_ARRIVAL.settled&&!manualStepp
 function bodyInTurn(ent,parts,colors,opts,asset){
  const owner=opts.mine&&myHorses.find(h=>h.id===opts.seed),request=beginWorldHorseLoad(ent,parts);
  let top=parts.group;while(top.parent)top=top.parent;   // a portrait has a small scene of its own, with other lamps
- newBody(asset,()=>owner&&!owner.foal&&!owner.egg&&collectionPieces(owner),{here:top===scene,rank:()=>1+tackFar(parts.group),alive:()=>ent.rigLoadRequest===request&&worldHorseCanDress(ent,parts)})
+ newBody(asset,()=>owner&&!owner.foal&&!owner.egg&&collectionPieces(owner),{here:top===scene,rank:()=>(ent.rig?1:.5)*(2+tackFar(parts.group)),alive:()=>ent.rigLoadRequest===request&&worldHorseCanDress(ent,parts)})
   .then(inst=>{if(settleWorldHorseLoad(ent,request)&&inst){ent.rigReady=inst;dressWithRig(ent,parts,colors,opts);}else if(inst)disposeMountedRig(inst);})
   .catch(e=>{if(settleWorldHorseLoad(ent,request)){ent.rigTried=true;ent.rigRetryAt=performance.now()+6000;}console.warn('Horse could not be put together',e);});
 }
@@ -6584,7 +6584,7 @@ function cutTackForNextRide(now){
 // rides the old one and it keeps what it wears until the next is whole, so nothing waits for this and no picture is held up.
 function workBetweenPictures(){
  cutTackForNextRide(performance.now());
- if(SLICES.busy)SLICES.run(rank=>manualStepping?Infinity:rank<1?(HORSE_ARRIVAL.settled?12:55):rank<1e6?10:5);
+ if(SLICES.busy)SLICES.run(rank=>manualStepping?Infinity:rank<1?(HORSE_ARRIVAL.settled?12:55):rank<1e6?(G.travelMist?.waits?60:10):5);   // behind the closed mist nobody waits for a picture
 }
 function disposeCollectionTack(rig){
  rig._tackWork?.stop();rig._tackWork=null;rig.collectionTack?.dispose();rig.collectionTack=null;rig._collectionKey=null;rig._collectionMount=null;rig._collectionBase=null;rig._collectionPending=false;
@@ -10751,6 +10751,8 @@ function tickTrail(dt){
  }
 }
 let party=null, partyFX=null, partyBanner=null;
+/** friends who ride at the same time hear of a party; what goes on there is features/party.js */
+function tellParty(o){if(net.client&&net.club){try{net.client.publish('srf1/'+net.club+'/chat',JSON.stringify({id:net.id,n:myName(),t:'',party:{priv:o.priv?1:0,to:o.priv?(o.to||[]).slice(0,40):undefined,x:o.x,z:o.z,len:o.len,game:o.game||null}}));return true;}catch(e){}}return false;}
 function startParty(host,remote,opts){
  opts=opts||{};
  if(!remote&&G.run('partyHost',opts)===true)return false;   // the ranch package gates public parties on builder points
@@ -10763,16 +10765,16 @@ function startParty(host,remote,opts){
   partyFX.instanceColor.needsUpdate=true; partyFX.frustumCulled=false; scene.add(partyFX);
   partyBanner=nameSprite('🎉 Party!'); partyBanner.scale.set(4.2,1.05,1); scene.add(partyBanner);
  }
- partyFX.visible=true; partyBanner.visible=true; partyBanner.position.set(px,groundH(px,pz)+5.5,pz); partyFX.position.set(px,0,pz-5);
- if(!remote){ if(net.client&&net.club){try{net.client.publish('srf1/'+net.club+'/chat',JSON.stringify({id:net.id,n:myName(),t:'',party:{priv:opts.priv?1:0,to:opts.priv?(opts.to||[]).slice(0,40):undefined,x:px,z:pz,len,game:opts.game||null}}));}catch(e){}} syncSave(sv=>{sv.stats=sv.stats||{};sv.stats.parties=(sv.stats.parties||0)+1;if(opts.priv)sv.stats.privParties=(sv.stats.privParties||0)+1;}); }
- toast('🎉 '+(remote?host+' is throwing a'+(opts.priv?' private':'')+' ranch party — ride over!':(opts.priv?'Private party! ':'Ranch party! ')+'Everyone who arrives in the next '+(len>=120?Math.round(len/60)+' minutes':'minute and a half')+' gets a gift.')+(opts.game?' · '+opts.game:''));
+ partyFX.visible=true; partyBanner.visible=true; const meadow=G.party?.K.GROUND,there=!!meadow&&Math.hypot(px-meadow.x,pz-meadow.z)<30;partyBanner.position.set(px,groundH(px,pz)+(there?9:5.5),pz); partyFX.position.set(px,0,pz-5);
+ if(!remote){ tellParty({...opts,x:px,z:pz,len}); syncSave(sv=>{sv.stats=sv.stats||{};sv.stats.parties=(sv.stats.parties||0)+1;if(opts.priv)sv.stats.privParties=(sv.stats.privParties||0)+1;}); }
+ toast('🎉 '+(remote?host+' is giving a party '+(there?'on '+meadow.name+'. Ride over, it is on your map!':'at the ranch. Ride over!'):(opts.priv?'Private party! ':'Ranch party! ')+'Everyone who arrives in the next '+(len>=120?Math.round(len/60)+' minutes':'minute and a half')+' gets a gift.')+(opts.game&&!there?' · '+opts.game:''));
  return true;
 }
 function tickParty(dt){
  if(!party)return;
  party.t-=dt;
  if(partyFX){const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),sc=new THREE.Vector3(1,1,1),e=new THREE.Euler();
-  partyFX.userData.p.forEach((c,i)=>{ c.y+=c.vy*dt; c.r+=dt*3; if(c.y<groundH(c.x,c.z)+0.05){c.y=groundH(c.x,c.z)+9+Math.random()*3;} e.set(c.r,c.r*0.7,0); q.setFromEuler(e); v.set(c.x,c.y,c.z); m4.compose(v,q,sc); partyFX.setMatrixAt(i,m4); });
+  partyFX.userData.p.forEach((c,i)=>{ c.y+=c.vy*dt; c.r+=dt*3; const gy=groundH(c.x+party.x,c.z+party.z-5);if(c.y<gy+0.05||c.y>gy+14){c.y=gy+9+Math.random()*3;} e.set(c.r,c.r*0.7,0); q.setFromEuler(e); v.set(c.x,c.y,c.z); m4.compose(v,q,sc); partyFX.setMatrixAt(i,m4); });
   partyFX.instanceMatrix.needsUpdate=true; }
  if(!party.got&&Math.hypot(player.pos.x-party.x,player.pos.z-party.z)<25){ party.got=true; addCoins(100); addGems(1); sGem(); toast('🎁 Party gift: +100🪙 +1💎'); syncSave(sv=>{sv.stats=sv.stats||{};sv.stats.partied=(sv.stats.partied||0)+1;}); }
  if(party.t<=0){ party=null; if(partyFX){partyFX.visible=false;partyBanner.visible=false;partyFX.position.set(0,0,0);} toast('🎉 The party winds down.'); }
@@ -12013,7 +12015,7 @@ function openOnline(){
  +'<div class="crow" style="gap:4px;flex-wrap:wrap">'+TRAIL_STOPS.map((st,i)=>'<button data-tr="add:'+i+'" style="font-size:11px;padding:3px 7px">'+st[0]+'</button>').join('')+'</div>'
  +'<div class="crow" style="gap:6px"><span style="font-size:12px;flex:1">'+(trailDraft.length?stopsOf(trailDraft):'no stops yet')+'</span><button data-tr="clear">Clear</button><button data-tr="start" '+(trailDraft.length>=2?'class="claimBtn"':'disabled')+'>Start ride</button></div>'
  +'<b style="font-size:13px;margin-top:6px">🎉 Ranch party</b>'
- +'<div class="crow" style="gap:6px"><span style="font-size:12px;flex:1">'+(party?'Party on at '+escText(party.host)+'\'s ranch — '+Math.ceil(party.t)+'s left':'Confetti, a banner, and a gift for everyone who rides to the ranch within a minute and a half.')+'</span><button data-tr="party" '+((party||(G.ranch&&G.ranch.canHostPublic&&!G.ranch.canHostPublic()))?'disabled':'')+'>🎉 Throw a party</button></div>'
+ +'<div class="crow" style="gap:6px"><span style="font-size:12px;flex:1">'+(party?'The party of '+escText(party.host)+' is on.':'Five riders come to the Lantern Meadow: music, cake for the horses and four games.')+'</span><button data-tr="party" class="claimBtn">🎉 Give a party</button></div>'
  +'<b style="font-size:13px">Riders here now ('+riders.length+')</b>'
  +(riders.length?riders.map(r=>'<div class="evrow">🐴 <b>'+escText(r.name)+'</b><span>'+(r.horseName?'riding '+escText(r.horseName):'')+'</span><button data-prof="'+escText(r.name)+'">👤 Profile</button><button data-friend="'+escText(r.name)+'">'+(isFriend(r.name)?'💚 Friend':'🤍 Befriend')+'</button></div>').join(''):'<span style="font-size:12px;color:#8c7a63">No one yet — share your club code with friends! Anyone who opens the game and joins the same club rides in your world.</span>')
  +(function(){
@@ -12034,7 +12036,7 @@ function openOnline(){
   else if(a==='start'){ if(startTrail(trailDraft)){announceTrail(trailDraft);trailDraft=[];} }
   else if(a==='join'){ if(trailOffer)startTrail(trailOffer.pts,trailOffer.by); }
   else if(a==='stop'){stopTrail();}
-  else if(a==='party'){ startParty(); }
+  else if(a==='party'){ G.party?.open?.(); }
   openOnline(); openOnline(); };});
  $('netGo').onclick=()=>{
   const nm=$('pname').value.trim().slice(0,14)||suggestName();
@@ -13175,7 +13177,7 @@ const ACHS=[
  {id:'fish10',icon:'🎣',label:'Angler',desc:'Catch 10 fish',v:s=>(s.fish&&s.fish.n)||0,goal:10,r:{c:300,k:1}},
  {id:'trail5',icon:'🥾',label:'Trail boss',desc:'Finish 5 trail rides',v:s=>(s.stats&&s.stats.trails)||0,goal:5,r:{g:2,k:1}},
  {id:'dress80',icon:'🎽',label:'Poise',desc:'Score 80% in a dressage test',v:s=>Math.round(100*Math.max(0,...Object.values(s.bestScore||{0:0}))),goal:80,r:{c:400,k:1}},
- {id:'party1',icon:'🎉',label:'Life of the party',desc:'Throw or join a ranch party',v:s=>((s.stats&&s.stats.parties)||0)+((s.stats&&s.stats.partied)||0),goal:1,r:{c:200}},
+ {id:'party1',icon:'🎉',label:'Life of the party',desc:'Give a party or ride to one',v:s=>((s.stats&&s.stats.parties)||0)+((s.stats&&s.stats.partied)||0),goal:1,r:{c:200}},
  {id:'roundup3',icon:'🤠',label:'Roundup rider',desc:'Bring three runaways home in one weekend',v:s=>(s.roundup&&s.roundup.delivered)||0,goal:3,r:{g:3,k:2}},
  {id:'rib60',icon:'🎀',label:'Ribbon hall',desc:'Earn 60 ribbons',v:s=>s.ribbonTotal||0,goal:60,r:{g:3,k:2}},
  {id:'build6',icon:'🏡',label:'Dream ranch',desc:'Reach ranch level 6',v:s=>ranchLevel(s),goal:6,r:{g:4,k:2}},
@@ -15501,7 +15503,7 @@ function installFeatures(){
   pets:{PETS3,cfg:petCfg,make:makePet,comp:()=>petComp,comps:()=>G.petComps(),active:()=>activePet,out:()=>petsOut(),room:petRoom,guest(key){petGuest=key||null;},join(key){keepPets(joinPet(key)[0]);},setActive:setActivePet,buy:buyPet,rebuild:rebuildPet},
   key:keyOf,
  });
- G.ranchSys={lastBuild:()=>rebuildAll.last,BARN_ROW,PAST,buildBarnRow,refreshBarn,resetBarn,barnHorses:()=>barnHorses,disposeHorseEnt,takeAway,plateFor,tickRig,animateHorse,GAITS,horseScale,decorObjs,build,spawnDecor,decorOk,startPlace,startMove,startMoveMode,startRemove,endBuild,liftDecor,removeDecor,pickDecor,decorPts,ranchPts,ranchLevel,ranchMul,
+ G.ranchSys={tellParty,lastBuild:()=>rebuildAll.last,BARN_ROW,PAST,buildBarnRow,refreshBarn,resetBarn,barnHorses:()=>barnHorses,disposeHorseEnt,takeAway,plateFor,tickRig,animateHorse,GAITS,horseScale,decorObjs,build,spawnDecor,decorOk,startPlace,startMove,startMoveMode,startRemove,endBuild,liftDecor,removeDecor,pickDecor,decorPts,ranchPts,ranchLevel,ranchMul,
   level:()=>_ranchLvlCache,refreshLevel(){_ranchLvlCache=ranchLevel(freshSave()||{});return _ranchLvlCache;},party:()=>party,startParty,boardStalls,boardRate,rebuildDecor,tackAct,tackIdx,sel:()=>sel,removeAt,placeAt,setRideIdx(i){rideIdx=i;sel.value=String(i);}};   // the ranch package's seam (assets/features/ranch.js)
  try{KEYMAP_USER=(freshSave()||{}).keymap||{};}catch(e){}
  /* Panel hotkeys from the key map (remappable later through s.keymap). */

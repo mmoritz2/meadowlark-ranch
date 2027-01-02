@@ -35,7 +35,8 @@ export function bindMotion(THREE,motion,rest,ratio){
 
 export function createResidentLibrary({THREE,GLTFLoader,clone,textureScale=()=>1,base=new URL('./models/residents/',import.meta.url),stamp='residents-4'}){
  const avatars=new Map(),motions=new Map(),textures=new Map(),wrappers=new Map(),props=createResidentProps(THREE);
- const url=file=>new URL(file+'?v='+stamp,base).href,loader=new GLTFLoader(),images=new THREE.TextureLoader();
+ const MENDED=/^(?:rr_maren|rr_noor|rr_isla|fr_tilda)\.webp$/;   // painted anew on 1 January 2027
+ const url=file=>new URL(file+'?v='+stamp+(MENDED.test(file)?'-eyes':''),base).href,loader=new GLTFLoader(),images=new THREE.TextureLoader();
  const once=(map,key,make)=>{let p=map.get(key);if(!p){p=make();map.set(key,p);p.catch(()=>map.delete(key));}return p;};
  const motion=body=>once(motions,body,async()=>{const r=await fetch(url('motion-'+body+'.bin'));if(!r.ok)throw Error('Resident motion '+r.status);return readMotion(await r.arrayBuffer());});
  // Where memory is small a picture stays a file until it is wanted; pictures-ahead.mjs unpacks it then, also away from the main thread.

@@ -139,5 +139,5 @@ export function install(G){
  S.ensure?.(s=>{if(s.rideDays!==undefined)s.rideDays=K.clean(s.rideDays);});
  G.rideDays={open,start,why,openGift,load,kept,row:()=>K.row(kept()),stop:()=>game?.stop(),get game(){return game;},get state(){return game?.state||null;},
   /** the place where companions wait while a ride is ridden alone, or null */
-  get alone(){return game?.on&&game.alone||G.showDay?.alone||G.oldMine?.alone||G.house?.alone||null;}};
+  get alone(){return game?.on&&game.alone||G.showDay?.alone||G.oldMine?.alone||G.house?.alone||G.party?.alone||null;}};
 }
