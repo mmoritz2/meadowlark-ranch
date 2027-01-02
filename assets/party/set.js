@@ -1,7 +1,7 @@
 /* The Lantern Meadow, built: a mast with strings of flags to eight posts, a paper lantern on every post, a tent with a cake for horses, a
    gramophone that plays, presents, and round about it things one can hide behind with a horse. Everything is told from the mast: +z is the
    side of the tent, -z the way in. Built from the pieces of the houses (assets/homes/parts.js). Metres. */
-import {inSteps} from '../in-steps.mjs?v=1';
+import {inSteps,nextPicture} from '../in-steps.mjs?v=1';
 import {workshop} from '../valley-tales/smithy.js?v=light-1';
 import {GROUND,COVER,COLOURS} from './plan.mjs?v=1';
 import {N,POST,SPOT,TAU,post,spot} from './rules.mjs?v=1';
@@ -138,7 +138,7 @@ function living(G,kit,ground,small){
   /** lantern i wants so much light (0 to 1.6), in this colour; `here` = it is to be had, and the ring under it shines as well */
   light(i,k,col,here=0){want[i]=k;asked[i]=here;if(col){for(const m of[globes,pools,beams]){m.setColorAt(i,c.set(col));m.instanceColor.needsUpdate=true;}}},
   colour(C){list.forEach((o,i)=>flags.setColorAt(i,c.set(C.flags[o[4]%C.flags.length])));flags.instanceColor.needsUpdate=true;rib.color.set(C.cloth[0]);},
-  play(on){spin=on?1:0;},presents(n){boxes.forEach((o,i)=>{o.visible=i<n;if(o.visible)o.userData.make?.();});},
+  play(on){spin=on?1:0;},/* each is wrapped in a picture of its own: painting five papers in one went with a quarter of a second */async presents(n){boxes.forEach((o,i)=>{o.visible=i<n;});for(const o of boxes.slice(0,n))if(o.userData.make){await nextPicture();o.userData.make?.();}},
   tick(dt){uTime.value+=dt;turn+=(spin*4.2-turn)*(1-Math.exp(-dt*(spin?2.5:5)));disc.rotation.y-=turn*dt;let ch=false;for(const [w,n]of[[want,now],[asked,shown]])for(let i=0;i<N;i++){const d=w[i]-n[i];if(Math.abs(d)>.002){n[i]+=d*(1-Math.exp(-dt*9));ch=true;}}if(ch)lit.needsUpdate=mark.needsUpdate=true;beams.visible=shown.some(v=>v>.01);pools.visible=beams.visible||now.some(v=>v>.01);}};
 }
 /** Builds everything, a little in every picture. Answers {root, parts, live, colour(id), night(k), y} */

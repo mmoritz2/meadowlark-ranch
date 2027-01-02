@@ -755,6 +755,8 @@ import {finalizeHollowpeakAnchorGrounding} from './assets/hollowpeak-anchor-grou
 import {prepareHollowpeakRuntime,finishHollowpeakRuntime} from './assets/hollowpeak-runtime.mjs?v=hollowpeak-connected-runtime-1';
 import {readOwnedHollowpeakWater} from './assets/hollowpeak-water-behavior.mjs?v=fair-view-1';
 import * as THREE from 'three';
+import {installQuickBounds} from './assets/quick-bounds.mjs?v=1';
+import {mayComeLate} from './assets/come-late.mjs?v=1';
 import {Sky} from 'three/addons/objects/Sky.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
@@ -1848,6 +1850,7 @@ if(G.life)renderer.domElement.addEventListener('webglcontextlost',()=>{if(docume
 if(SMALL?.computer&&G.life.fell)window.GameLoading?.note?.('The last start took too much out of this computer, so the world is a little lighter this time.');
 if(arrayRest)renderer.domElement.addEventListener('webglcontextrestored',()=>location.reload());
 paintPictures(renderer);
+renderer.patientFor=mayComeLate;
 renderer.debug.checkShaderErrors=location.search.includes('qa');   // asking for the logs makes the first sight of every material wait for its shader
 renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(renderPixelRatio(innerWidth,innerHeight,devicePixelRatio,'high',SMALL?.phone||SMALL?.computer?SMALL.ratio:0));
@@ -1858,6 +1861,7 @@ renderer.toneMappingExposure=1.05;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.info.autoReset=false;
 document.body.appendChild(renderer.domElement);
+installQuickBounds(THREE);
 const scene=new THREE.Scene();
 scene.updateMatrix();scene.matrixAutoUpdate=false;
 scene.fog=new THREE.FogExp2(0xb8d8e9,0.00125);   // exponential; tinted to the sky so distance hazes toward it
@@ -5677,7 +5681,7 @@ const takesTurn=(opts,asset)=>!!opts.inTurn&&HORSE_ARRIVAL.settled&&!manualStepp
 function bodyInTurn(ent,parts,colors,opts,asset){
  const owner=opts.mine&&myHorses.find(h=>h.id===opts.seed),request=beginWorldHorseLoad(ent,parts);
  let top=parts.group;while(top.parent)top=top.parent;   // a portrait has a small scene of its own, with other lamps
- newBody(asset,()=>owner&&!owner.foal&&!owner.egg&&collectionPieces(owner),{here:top===scene,rank:()=>(ent.rig?1:.5)*(2+tackFar(parts.group)),alive:()=>ent.rigLoadRequest===request&&worldHorseCanDress(ent,parts)})
+ newBody(asset,()=>owner&&!owner.foal&&!owner.egg&&collectionPieces(owner),{here:top===scene,wait:9000,looks:()=>owner&&owner.breed===(opts.breed||parts.group.userData.breed||'bay')?owner:{...opts,breed:opts.breed||parts.group.userData.breed||'bay',colors},rank:()=>(ent.rig?1:.5)*(2+tackFar(parts.group)),alive:()=>ent.rigLoadRequest===request&&worldHorseCanDress(ent,parts)})
   .then(inst=>{if(settleWorldHorseLoad(ent,request)&&inst){ent.rigReady=inst;dressWithRig(ent,parts,colors,opts);}else if(inst)disposeMountedRig(inst);})
   .catch(e=>{if(settleWorldHorseLoad(ent,request)){ent.rigTried=true;ent.rigRetryAt=performance.now()+6000;}console.warn('Horse could not be put together',e);});
 }
@@ -5733,7 +5737,9 @@ function dressWithRig(ent,parts,colors,opts){
   const owner=opts.mine&&myHorses.find(h=>h.id===opts.seed&&h.breed===kin);
   const rig=ent.rig,go=f=>opts.inSteps?opts.inSteps.push(f):f();worldRigCount++;   // inSteps: a list the stall menu works off a little at a time
   if(!ready)go(()=>{rigCalibrate(rig);initGameHero(THREE,rig,opts.inSteps);});
-  go(()=>configureArtistCustomization(rig,owner||{...opts,breed:kin,colors}));
+  /* A borrowed body is a plain horse of its own kind in the other one's colour: a bay with a dragon's paint and wings on for two
+     seconds looked odd, and its surfaces were made for nothing. */
+  go(()=>configureArtistCustomization(rig,ent.rigStandIn?{breed:asset.key,colors:owner?.colors||colors}:owner||{...opts,breed:kin,colors}));
   go(()=>{syncCollectionTack(rig,parts.group,owner||{bareback:!!opts.bareback},opts.saddle&&!opts.mine?opts.saddle.saddle?opts.saddle:WORLD_RIDER_TACK:null);WORLD_HORSE_LOD?.fullReady(ent);});
   return;
  }
@@ -6430,10 +6436,14 @@ function riderSeat(){const bareback=RIG.profile?.nativeKind==='horse'&&(myHorses
  return o;}
 /* The next horse is put together out of sight, a few milliseconds between two pictures at a time: its movement, its hair,
    and the tack it will wear (`wears` says what). Then the graphics driver gets its programs, before it is seen. Null when it is not wanted any more: she chose yet another one meanwhile. */
-function newBody(asset,wears,{here=true,scale=0,...options}){
+function newBody(asset,wears,{here=true,scale=0,looks=null,wait=6000,...options}){
  let inst=null;const drop=()=>{if(inst)disposeMountedRig(inst);};
- return new Promise((done,fail)=>SLICES.add(function*(){inst=instantiateArtistBreed(asset);yield;yield* readyHorse(inst,wears,scale);}(),
-  {...options,done:()=>done(!here||manualStepping||!G.programWarmup?.soon?inst:G.programWarmup.soon(inst.scene).then(()=>inst)),dropped:()=>{drop();done(null);},failed:e=>{drop();fail(e);}}));
+ /* `looks`: the horse of the save. He gets his own coat, wings and horn here, not when he is seen: only then are the right
+    surfaces among those the graphics driver is asked for. A dragon's things are lit by its breath, which is another surface again. */
+ return new Promise((done,fail)=>SLICES.add(function*(){inst=instantiateArtistBreed(asset);yield;yield* readyHorse(inst,wears,scale);yield;
+  const own=looks?.();if(own)try{configureArtistCustomization(inst,own);}catch(e){console.warn('Horse could not be dressed ahead',e);}yield;
+  if(inst.profile.dragonLook||inst.profile.nativeDragon)inst.scene.traverse(o=>{if(o.isMesh&&!o.userData.dragonArmour&&!o.userData.dragonWing)firelit(o.material,.55,.45);});}(),
+  {...options,done:()=>done(!here||manualStepping||!G.programWarmup?.soon?inst:Promise.resolve(inst.paintComing).then(()=>G.programWarmup.soon(inst.scene,wait)).then(()=>inst)),dropped:()=>{drop();done(null);},failed:e=>{drop();fail(e);}}));
 }
 function* readyHorse(inst,wears,scale){
  const later=[],place=new THREE.Group();place.add(inst.scene);
@@ -6454,7 +6464,7 @@ function readyNextRide(h,rank){
  me.body=(async()=>{
   try{
    me.asset=await BREED_MODELS.load(h.breed||'bay');
-   return me.wanted&&me.asset.profile.nativeBreed?await newBody(me.asset,b=>withBasicRidingTack(h,collectionPieces(h)),{rank,scale:horseScale(h),alive:()=>me.wanted}):null;
+   return me.wanted&&me.asset.profile.nativeBreed?await newBody(me.asset,b=>withBasicRidingTack(h,collectionPieces(h)),{looks:()=>h,rank,scale:horseScale(h),alive:()=>me.wanted}):null;
   }catch(e){console.warn('The next horse is not ready ahead',e);return null;}finally{me.ready=true;}
  })();
  return me;
@@ -6475,7 +6485,7 @@ async function requestPlayerBreed(breed){
  // The same while a new player dresses her rider in front of the loading picture: there a pause would be felt.
  const ahead=(HORSE_ARRIVAL.settled||dressing())&&!!asset.profile.nativeBreed,waits=nextRide?.asset===asset?nextRide:null;let inst=null;
  if(waits){nextRide=null;inst=await waits.body;}
- if(!inst)inst=ahead?await newBody(asset,b=>myHorses[rideIdx]&&ridingVisualPieces(myHorses[rideIdx],b),{here:HORSE_ARRIVAL.settled,rank:()=>0,scale:horseScale(myHorses[rideIdx]),alive:()=>ticket===breedRequest}):instantiateArtistBreed(asset);
+ if(!inst)inst=ahead?await newBody(asset,b=>myHorses[rideIdx]&&ridingVisualPieces(myHorses[rideIdx],b),{here:HORSE_ARRIVAL.settled,looks:()=>myHorses[rideIdx],rank:()=>0,scale:horseScale(myHorses[rideIdx]),alive:()=>ticket===breedRequest}):instantiateArtistBreed(asset);
  if(!inst)return;
  if(ahead&&ticket!==breedRequest){disposeMountedRig(inst);return;}
  disposeCollectionTack(RIG);
@@ -15353,7 +15363,7 @@ function tickWorld(stepSeconds){
   G.lampLight.update(dt);
   if(!drawsBlind)waterReflections.update();
   if(renderer.xr.isPresenting)renderer.render(scene,camera);
-  else{bloomPass.enabled=useBloom;if(drawsBlind)quietStart.drawBlind(()=>composer.render());else composer.render();}   // Low skips the glow, not the edge smoothing
+  else{bloomPass.enabled=useBloom;if(drawsBlind)quietStart.drawBlind(()=>composer.render());else{renderer.patient=!manualStepping&&!$('load')&&!renderer.xr.isPresenting;composer.render();renderer.patient=false;}}   // Low skips the glow, not the edge smoothing
   worldDrawn=!renderer.getContext().isContextLost();
   // Count from the completed draw, so a slow frame cannot cause a warmup burst.
   if(ld&&!renderer.xr.isPresenting&&worldDrawn)loadingCurtainNextWarmDraw=quietStart.nextDraw(drawsBlind);

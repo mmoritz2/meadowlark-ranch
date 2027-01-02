@@ -7322,6 +7322,7 @@ class Object3D extends EventDispatcher {
 		this._parentWorldVersion = - 1;
 		this.worldVersion = 0;
 		this.cullState = 0;
+		this.wasDrawn = false; // see `patient` in the renderer
 		this.cullSphere = null;
 
 		this.lastProgram = 0; // id of the shader it was last drawn with, for the draw order
@@ -23099,8 +23100,11 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 				openPart( part );
 				_renderer.clear();
 				_casterPass = 1;
+				const missing = _renderer.shadowsLeftOut;
+				_renderer.shadowsLate = _renderer.patient === true;
 				renderObject( scene, camera, part.camera, light, type );
-				part.still = false;
+				_renderer.shadowsLate = false;
+				part.still = _renderer.shadowsLeftOut !== missing;
 				cache.renders ++;
 
 			}
@@ -23140,7 +23144,9 @@ function WebGLShadowMap( _renderer, _objects, _capabilities ) {
 			openPart( part );
 			if ( cache === null ) _renderer.clear();
 			_casterPass = cache === null ? 0 : 2;
+			_renderer.shadowsLate = _renderer.patient === true;
 			renderObject( scene, camera, part.camera, light, type );
+			_renderer.shadowsLate = false;
 
 		}
 
@@ -29967,6 +29973,7 @@ class WebGLRenderer {
 			const frontFaceCW = ( object.isMesh && object.matrixWorld.determinant() < 0 );
 
 			const program = setProgram( camera, scene, geometry, material, object );
+			if ( program === null ) return; // not ready, see `patient`
 
 			state.setMaterial( material, frontFaceCW );
 
@@ -30141,6 +30148,18 @@ class WebGLRenderer {
 		// Programs for objects that have not been drawn yet (program-warmup.mjs). Only starts
 		// them: nothing here waits for the driver.
 		this.upcoming = null;
+
+		// A program the driver has not finished yet makes the first draw with it wait, 50 to 2000
+		// milliseconds in which the whole picture stands still. While `patient` is true a thing that has
+		// never been drawn before is left out of the picture until its program is there, and
+		// everything else goes on. Pictures that are made only once always wait. A shadow may come late
+		// as well: the kept map of the standing world is then drawn again until nothing is missing.
+		// `patientFor( object, geometry )` says of whom it is true at all.
+		this.patient = false;
+		this.patientFor = null;
+		this.leftOut = 0;
+		this.shadowsLate = false;
+		this.shadowsLeftOut = 0;
 		let _lightsOnly = false;
 
 		function startUpcoming( scene, camera, upcoming ) {
@@ -31255,6 +31274,24 @@ class WebGLRenderer {
 
 				program = getProgram( material, scene, object );
 				if ( scene !== _emptyScene ) material.lastProgram = program.id;
+
+			}
+
+			if ( _this.patient === true && object.wasDrawn === false && scene !== _emptyScene ) {
+
+				if ( program.isReady() === false && ( _this.patientFor === null || _this.patientFor( object, geometry ) === true ) ) {
+
+					_this.leftOut ++;
+					return null;
+
+				}
+
+				object.wasDrawn = true;
+
+			} else if ( _this.shadowsLate === true && scene === _emptyScene && program.isReady() === false ) {
+
+				_this.shadowsLeftOut ++;
+				return null;
 
 			}
 

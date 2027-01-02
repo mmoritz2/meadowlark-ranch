@@ -7,6 +7,7 @@ import {createDragonHorse} from './dragon-horse.js?v=dragon-family-1';
 import {createClubPrizeHorse,CLUB_PRIZE_APPEARANCES} from './club-prize-horses.js?v=own-names-1';
 import {createWingMotion} from './wing-motion.mjs?v=air-tricks-2';
 import {isFlutter} from './butterfly-wings.js?v=1';
+import {surface} from './quick-bounds.mjs?v=1';
 
 // Fantasy adornments fit the cloned native horse, leaving its skin bindings,
 // gait tracks, groom bones and Western tack intact. Creator dragons do not use
@@ -48,8 +49,8 @@ const shoulders=new WeakMap();
 function halfWidthAt(THREE,inst,origin,scale){
  const {skin,scene}=inst,positions=skin.geometry.attributes.position,known=shoulders.get(positions.array);
  if(known&&known.scale===scale)return known.half;
- const p=new THREE.Vector3(),into=scene.matrixWorld.clone().invert().multiply(skin.matrixWorld);let half=0;skin.skeleton.update();
- for(let i=0;i<positions.count;i++){skin.getVertexPosition(i,p).applyMatrix4(into);if(p.x>half&&Math.abs(p.y-origin.y)<.035*scale&&Math.abs(p.z-origin.z)<.055*scale)half=p.x;}
+ let half=0;skin.skeleton.update();
+ surface(THREE,skin,scene.matrixWorld.clone().invert().multiply(skin.matrixWorld),(x,y,z)=>{if(x>half&&Math.abs(y-origin.y)<.035*scale&&Math.abs(z-origin.z)<.055*scale)half=x;});
  shoulders.set(positions.array,{scale,half});return half;
 }
 
@@ -138,13 +139,11 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
   // Fit the horn base to the actual front surface of this clone's forehead,
   // not to the joint pivot inside the skull. Sample only a narrow central strip
   // at the chosen forehead height; mane and tack are separate meshes.
-  const p=new THREE.Vector3(),positions=skin.geometry.attributes.position;
-  skin.skeleton.update();
+  skin.skeleton.update();scene.updateWorldMatrix(true,false);
   const front=(x,y,wide,high,from)=>{let z=-Infinity,bestY=y;
-   for(let i=0;i<positions.count;i++){
-    skin.getVertexPosition(i,p);p.applyMatrix4(skin.matrixWorld);scene.worldToLocal(p);
-    if(Math.abs(p.x-x)<wide&&Math.abs(p.y-y)<high&&p.z>from&&p.z<poll.z+withers*.33&&p.z>z){z=p.z;bestY=p.y;}
-   }
+   surface(THREE,skin,scene.matrixWorld.clone().invert().multiply(skin.matrixWorld),(px,py,pz)=>{
+    if(Math.abs(px-x)<wide&&Math.abs(py-y)<high&&pz>from&&pz<poll.z+withers*.33&&pz>z){z=pz;bestY=py;}
+   });
    return {y:bestY,z};};
   const spot=front(aside,at.y,withers*(aside?.014:.035),withers*(aside?.016:.025),poll.z-(aside?withers*.02:0));
   at.z=Number.isFinite(spot.z)?spot.z-withers*.017:poll.z+withers*.09;at.y=spot.y;
@@ -167,10 +166,10 @@ export function createNativeHorseFantasy({THREE,inst,key=inst?.key,wingLibrary,a
   const poll=pointOf(bone('head_end_027')||head),horns=new THREE.Group();horns.name='NativeDragonHorns';
   for(const sign of [-1,1]){const mesh=spineMesh(withers*.15,withers*.026,withers*.13,dark);mesh.position.set(sign*withers*.056,poll.y-withers*.025,poll.z-withers*.05);mesh.rotation.z=-sign*.18;horns.add(mesh);}
   scene.add(horns);scene.updateWorldMatrix(true,true);head.attach(horns);extras.push(horns);
-  const p=new THREE.Vector3(),positions=skin.geometry.attributes.position;skin.skeleton.update();
+  skin.skeleton.update();
   for(const [name,height] of [['neck_05_018',.10],['neck_04_017',.14],['neck_03_016',.15],['neck_02_015',.12]]){
    const anchor=bone(name);if(!anchor)continue;const at=pointOf(anchor);let top=-Infinity;
-   for(let i=0;i<positions.count;i++){skin.getVertexPosition(i,p);p.applyMatrix4(skin.matrixWorld);scene.worldToLocal(p);if(Math.abs(p.x)<withers*.035&&Math.abs(p.z-at.z)<withers*.035&&p.y>top)top=p.y;}
+   scene.updateWorldMatrix(true,false);surface(THREE,skin,scene.matrixWorld.clone().invert().multiply(skin.matrixWorld),(x,y,z)=>{if(Math.abs(x)<withers*.035&&Math.abs(z-at.z)<withers*.035&&y>top)top=y;});
    at.x=0;at.y=Number.isFinite(top)?top-withers*.012:at.y+withers*.09;
    const crest=spineMesh(withers*height,withers*.026,withers*.075,ridge);crest.name='NativeDragonCrest';crest.position.copy(at);
    scene.add(crest);scene.updateWorldMatrix(true,true);anchor.attach(crest);extras.push(crest);

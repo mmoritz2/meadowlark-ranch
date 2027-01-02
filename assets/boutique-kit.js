@@ -6,15 +6,18 @@ import {mergeGeometries} from './vendor/three/examples/jsm/utils/BufferGeometryU
 
 export function createBoutiqueKit({THREE:T,anisotropy=8}){
  const mats=new Map(),texs=new Map();
- const rand=seed=>{let s=seed>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};};
+ const rand=seed=>{let s=seed>>>0||1;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};};
  const canvas=(w,h=w)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
  const rgb=c=>{const k=new T.Color(c);return[k.r,k.g,k.b].map(v=>Math.round(new T.Color().setRGB(v,v,v).convertLinearToSRGB().r*255));};
  const shade=(c,f)=>{const[r,g,b]=rgb(c);const k=v=>Math.max(0,Math.min(255,Math.round(f<0?v*(1+f):v+(255-v)*f)));return`rgb(${k(r)},${k(g)},${k(b)})`;};
  const alpha=(c,a)=>{const[r,g,b]=rgb(c);return`rgba(${r},${g},${b},${a})`;};
+ /* a drawing that is read back again (grain, normal map): kept in ordinary memory, fetching it from the graphics card halts the game */
+ const readable=c=>c.getContext('2d',{willReadFrequently:true});
  function texture(c,color,repeat=true){const t=new T.CanvasTexture(c);t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;if(repeat)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=Math.min(8,anisotropy);return t;}
  /* height drawing (grey canvas) -> tangent-space normal map; wraps, so it tiles */
- function normalFrom(c,strength=2){const w=c.width,h=c.height,src=c.getContext('2d').getImageData(0,0,w,h).data,out=canvas(w,h),x=out.getContext('2d'),img=x.createImageData(w,h),H=(i,j)=>src[(((j+h)%h)*w+((i+w)%w))*4]/255;
-  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const dx=(H(i-1,j)-H(i+1,j))*strength,dy=(H(i,j+1)-H(i,j-1))*strength,l=Math.hypot(dx,dy,1),o=(j*w+i)*4;img.data[o]=(dx/l*.5+.5)*255;img.data[o+1]=(dy/l*.5+.5)*255;img.data[o+2]=(1/l*.5+.5)*255;img.data[o+3]=255;}
+ function normalFrom(c,strength=2){const w=c.width,h=c.height,src=readable(c).getImageData(0,0,w,h).data,out=canvas(w,h),x=readable(out),img=x.createImageData(w,h),d=img.data,grey=new Float64Array(w*h);
+  for(let i=0;i<grey.length;i++)grey[i]=src[i*4]/255;
+  for(let j=0;j<h;j++){const row=j*w,up=(j?j-1:h-1)*w,down=(j<h-1?j+1:0)*w;for(let i=0;i<w;i++){const dx=(grey[row+(i?i-1:w-1)]-grey[row+(i<w-1?i+1:0)])*strength,dy=(grey[down+i]-grey[up+i])*strength,l=Math.sqrt(dx*dx+dy*dy+1),o=(row+i)*4;d[o]=(dx/l*.5+.5)*255;d[o+1]=(dy/l*.5+.5)*255;d[o+2]=(1/l*.5+.5)*255;d[o+3]=255;}}
   x.putImageData(img,0,0);return texture(out,false);}
  function grain(x,w,h,amount,r){const img=x.getImageData(0,0,w,h),d=img.data;for(let i=0;i<d.length;i+=4){const n=(r()-.5)*amount;d[i]+=n;d[i+1]+=n;d[i+2]+=n;}x.putImageData(img,0,0);}
  const weave=(x,w,step=4)=>{x.save();for(let j=0;j<w;j+=step)for(let i=0;i<w;i+=step){const over=((i+j)/step)%2===0;x.fillStyle=over?'rgba(255,255,255,.07)':'rgba(0,0,0,.09)';x.fillRect(i,j,step-1,step-1);}x.restore();};
@@ -23,7 +26,7 @@ export function createBoutiqueKit({THREE:T,anisotropy=8}){
  /* metres one tile covers */
  const TILE={wool:.30,tartan:.34,quilt:.26,patchwork:.62,stars:.46,snowflake:.42,fleece:.16,candy:.16,knit:.11,knitstripe:.30,velvet:.30,awning:.52,paperdots:.24,paperstripe:.24,paperflake:.30,straw:.055,crochet:.075,gingham:.12,paisley:.24,dots:.13,wicker:.17,serape:.42};
  function draw(kind,c1,c2){
-  const W=512,a=canvas(W),x=a.getContext('2d'),b=canvas(W),h=b.getContext('2d'),r=rand(kind.length*977+W);
+  const W=512,a=canvas(W),x=readable(a),b=canvas(W),h=readable(b),r=rand(kind.length*977+W);
   x.fillStyle=c1;x.fillRect(0,0,W,W);h.fillStyle='#808080';h.fillRect(0,0,W,W);let strength=1.6;
   if(kind==='tartan'){
    const bands=[[0,.20,c2,.72],[.235,.025,c2,.72],[.29,.025,c2,.72],[.62,.13,c2,.60],[.46,.014,'#d9c58a',.85],[.88,.012,'#e6e0d0',.8],[.50,.012,'#8f3a36',.85]];

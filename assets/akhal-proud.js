@@ -143,7 +143,7 @@ function dressProud({THREE,inst,hair,eye}){
   wanted=sign;rigs.add(this);
   if(sign!==shown){const file=look.paint==='dark'?'white':look.paint;
    if(painted.has(file))show(look,sign);
-   else paintNow(THREE,file).then(()=>{if(wanted===sign&&shown!==sign){show(look,sign);for(const rig of rigs)tell(rig);}}).catch(()=>{});}
+   else inst.paintComing=paintNow(THREE,file).then(()=>{if(wanted===sign&&shown!==sign){show(look,sign);for(const rig of rigs)tell(rig);}}).catch(()=>{}).finally(()=>{inst.paintComing=null;});}
   tell(this);return inst.nativeFantasy;
  };
  inst.syncOwnTraits(null);rigs.clear();

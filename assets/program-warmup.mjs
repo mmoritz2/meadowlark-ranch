@@ -9,10 +9,12 @@
 // A finished program still has to be ASKED once (is it sound, what are its inputs called), and that answer comes from the
 // graphics process. three.js asks at the first draw: in a ride that waits for all the drawing before it, 13 to 54 ms for
 // each new surface and often several in one frame. Asked behind the loading picture it is about one millisecond.
+// A program nobody wears any more is thrown away by three.js at once, and the next horse with the same reins, the same feathers or the
+// same hide waits for it all over again: 20 to 2000 ms a time. So it is kept: whoever has been asked once stays, up to `keep` idle ones.
 // `elsewhere(picture)` says that somebody else unpacks and sends it (assets/pictures-ahead.mjs, beside the page), and `bring(picture)` asks
 // that somebody for it now: of what is still out of sight nobody there would think by himself.
-export function createProgramWarmup({renderer,scene,every=5000,elsewhere=()=>false,bring=()=>{}}){
- const known=new WeakMap(),worn=new WeakMap(),state={started:0,scans:0,left:0,pictures:0,waiting:0,asked:0,unasked:0,askMs:0};
+export function createProgramWarmup({renderer,scene,every=5000,elsewhere=()=>false,bring=()=>{},keep=120}){
+ const known=new WeakMap(),worn=new WeakMap(),state={started:0,scans:0,left:0,pictures:0,waiting:0,asked:0,unasked:0,askMs:0,kept:0,let:0};
  let list=[],at=0,scanned=-Infinity,met=[],pictures=[],sentAt=0;
  // What tells two draws with one material apart; see variantKey in the renderer.
  const kind=o=>{const a=o.geometry.attributes,m=o.geometry.morphAttributes;return (o.isInstancedMesh?(o.instanceColor?2:1):0)+(o.isSkinnedMesh?4:0)+(o.isPoints?8:0)+(a.tangent?16:0)+(a.color?.itemSize===4?32:0)+(a.uv1?64:0)+(m?.position?128+m.position.length*256:0);};
@@ -53,15 +55,25 @@ export function createProgramWarmup({renderer,scene,every=5000,elsewhere=()=>fal
   state.waiting=pictures.length;
  }
  // Every program is asked as soon as the driver has finished it, for at most `milliseconds` a frame.
- const answered=new WeakSet();let count=0;
+ const answered=new WeakSet(),held=new Map();let count=0,tidied=0;
+ // One more hand on a program (usedTimes) and it outlives the last surface that wore it. Those idle the longest go first.
+ function hold(program){if(keep>0&&!held.has(program)){program.usedTimes++;held.set(program,0);}}
+ function tidy(programs){
+  const now=performance.now();if(now-tidied<4000)return;tidied=now;const idle=[];
+  for(const [program,since] of held){if(program.usedTimes>1){if(since)held.set(program,0);}else{if(!since)held.set(program,now);idle.push(program);}}
+  state.kept=idle.length;if(idle.length<=keep)return;
+  idle.sort((a,b)=>held.get(a)-held.get(b));
+  for(const program of idle.slice(0,idle.length-keep)){held.delete(program);answered.delete(program);const i=programs.indexOf(program);program.usedTimes=0;if(i<0)continue;programs[i]=programs[programs.length-1];programs.pop();program.destroy();state.let++;state.kept--;}
+ }
  function askPrograms(milliseconds){
   const programs=renderer.info?.programs;if(!programs)return;
   const begin=performance.now();let left=0,spent=false;
   for(let i=0;i<programs.length;i++){
    const program=programs[i];if(answered.has(program))continue;
    if(spent||!program.isReady()){left++;continue;}
-   answered.add(program);program.getUniforms();state.asked++;spent=performance.now()-begin>=milliseconds;
+   answered.add(program);hold(program);program.getUniforms();state.asked++;spent=performance.now()-begin>=milliseconds;
   }
+  tidy(programs);
   state.unasked=left;if(state.asked!==count){count=state.asked;state.askMs+=performance.now()-begin;}
  }
  // A horse that is put together out of sight, the next one she rides, say. Its programs and pictures go before all
