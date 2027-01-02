@@ -334,7 +334,7 @@ export function install(G){
  /* ---------- dialogue for the mission types this package owns ---------- */
  function dlgHead(def){return '<b>'+def.icon+' '+esc(def.name)+'</b>';}
  const chLine=m=>m.ch?'<div style="font-size:11px;color:#8c7a63;letter-spacing:.04em">📖 '+esc(m.ch)+(m.track?' · '+(m.track==='search'?'🔎 Search':'🏆 Qualify'):'')+'</div>':'';
- const txt=t=>{const s=fresh();return String(t==null?'':t).replace(/\{name\}/g,esc((s.story&&s.story.name)||'the grey mare'));};
+ const txt=t=>{const s=(S.look||S.fresh)()||{};return String(t==null?'':t).replace(/\{name\}/g,esc((s.story&&s.story.name)||'the grey mare'));};
  const helping=def=>{const x=G.storyHelp?.dlgHtml?.(def);return x?'<br>'+x:'';};   // after three tries (story-help.js)
  function closeBtn(lbl){return '<button id="dlgBtn">'+esc(lbl||'On it!')+'</button>';}
  G.on('dlgMission',(def,m,d)=>{

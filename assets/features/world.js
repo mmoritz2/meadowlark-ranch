@@ -77,7 +77,7 @@ export function install(G){
    return sn.row.day<=7&&OPEN_ROTATION[sn.row.n%OPEN_ROTATION.length]===rg.id;}catch(e){return false;}
  }
  function ruleTrue(rg,s){const u=rg.unlock;if(!u)return true;return (u.story&&storyReached(u.story))||(u.ranch&&ranchLevel(s)>=u.ranch);}
- function regionUnlocked(rg,s){if(!rg||!rg.unlock)return true;s=s||S.fresh()||{};return !!((s.unlocked&&s.unlocked[rg.id])||ruleTrue(rg,s)||seasonOpen(rg));}
+ function regionUnlocked(rg,s){if(!rg||!rg.unlock)return true;s=s||(S.look||S.fresh)()||{};return !!((s.unlocked&&s.unlocked[rg.id])||ruleTrue(rg,s)||seasonOpen(rg));}
  function lockText(rg){return rg.name+' opens '+(rg.unlock?rg.unlock.text:'')+(seasonOpen(rg)?'':' — or during its open week');}
  /* Write the permanent unlock the first time a rule is true, and say so once. */
  function ensureUnlocks(){

@@ -25,7 +25,7 @@ export function install(G){
  /* ---- in and out ---- */
  function cover(v,words='Wiping your boots…'){if(!veil){veil=document.createElement('div');veil.id='hsVeil';veil.style.cssText='position:fixed;inset:0;z-index:58;display:grid;place-items:center;background:#1b140e;color:#e9d9b8;font:700 19px/1.4 Lora,Georgia,serif;opacity:0;pointer-events:none;transition:opacity .4s ease';veil.innerHTML='<span style="opacity:0;transition:opacity .5s ease"></span>';document.body.append(veil);}clearTimeout(slow);const w=veil.firstChild;w.style.opacity=0;if(v)slow=setTimeout(()=>{w.textContent=words;w.style.opacity=1;},1300);veil.style.opacity=v;return wait(v?430:60);}
  function put(x,z,h){P.pos.set(x,0,z);P.heading=h;P.speed=0;P.y=0;P.vy=0;P.stam=1;cam.on=false;G.followCam?.reset?.();}
- const owned=id=>{const s0=S.fresh();return id==='meadowlark'||!!s0?.ranches?.owned?.includes(id);};
+ const owned=id=>{const s0=(S.look||S.fresh)();return id==='meadowlark'||!!s0?.ranches?.owned?.includes(id);};
  async function enter(id=G.ranch?.homeId?.(S.fresh())||'meadowlark',door=DOORS.find(q=>q.ranch===id)){
   if(busy||house?.on||engaged())return false;if(!F()?.on&&!F()?.dismount?.())return false;busy=true;G.riding?.lock?.('house',true);
   try{await cover(1);const h=await load();if(!h){G.toast?.('The key sticks. Try again in a moment.');return false;}furnish(id);back=door?{x:door.ox,z:door.oz,h:door.turn}:{x:P.pos.x,z:P.pos.z,h:P.heading+Math.PI};if(!kept().seen)write(k=>{k.seen=1;});house.at=door?.view||null;house.turn=door?.turn||0;await house.warm();house.photograph();

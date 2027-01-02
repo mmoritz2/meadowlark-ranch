@@ -75,7 +75,7 @@ export function taleOf(m,horse='your horse'){
 export function install(G){
  const S=G.save,Q=G.quest,$=G.$,toast=G.toast,player=G.horse.player,esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const mission=()=>Q.STORY[Q.storyIdx()]||null,open=()=>{const m=mission();return m&&Q.storyProg()<m.goal?m:null;};
- const story=()=>S.fresh()?.story||{},horse=()=>G.horse.ridden()?.name||'your horse';
+ const story=()=>(S.look||S.fresh)()?.story||{},horse=()=>G.horse.ridden()?.name||'your horse';
  const giver=m=>Q.NPC_DEFS.find(n=>n.id===(m?.npc||'wren'))||Q.NPC_DEFS[0];
  // asked for in every frame of a ride, so the answer is remembered for half a second instead of opening the whole save each time
  let known={k:'',t:0,help:null};

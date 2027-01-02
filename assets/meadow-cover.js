@@ -196,7 +196,7 @@ export function createMeadowDistance({THREE,scene,canGrow,heightAt,managedAt,low
   const mesh=new THREE.InstancedMesh(geo,mat,W*W*K);mesh.name='Middle distance pasture';
   mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=true;scene.add(mesh);
   const slots=new Array(W*W),matrix=new THREE.Matrix4(),pos=new THREE.Vector3(),scale=new THREE.Vector3(),q=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0),color=new THREE.Color();
-  let cx=Infinity,cz=Infinity,geometryKey=getQuality(),renderView=null,queue=[],waited=0,sown=[];
+  let cx=Infinity,cz=Infinity,geometryKey=getQuality(),renderView=null,queue=[],waited=0,sown=[],patient=false;
   // A slot keeps the rows of the cell it last held, at that cell's own place and
   // out of sight, until its new cell is sown; its key always says which it is.
   function sow(ix,iz,slot){
@@ -224,7 +224,8 @@ export function createMeadowDistance({THREE,scene,canGrow,heightAt,managedAt,low
   replant(test){for(let dz=-W/2;dz<W/2;dz++)for(let dx=-W/2;dx<W/2;dx++){const ix=cx+dx,iz=cz+dz,slot=((ix%W+W)%W)+((iz%W+W)%W)*W;if(slots[slot]===ix+','+iz&&test((ix+.5)*CELL,(iz+.5)*CELL)){slots[slot]=undefined;queue.push([ix,iz,slot,Math.hypot(dx+.5,dz+.5)*CELL]);}}},
   tick(time,x,z){
     const nextGeometryKey=getQuality();mesh.geometry=geometries[nextGeometryKey]||geometries.high;
-    if(nextGeometryKey!==geometryKey){geometryKey=nextGeometryKey;cx=cz=Infinity;slots.fill(undefined);}
+    // Another quality: the old rows stay in sight while all are sown anew, a few a frame. (At once it was a half-second halt, and just on the slow machines the lower quality is for.)
+    if(nextGeometryKey!==geometryKey){geometryKey=nextGeometryKey;slots.fill(undefined);if(cx!==Infinity){patient=true;queue.length=0;for(let dz=-W/2;dz<W/2;dz++)for(let dx=-W/2;dx<W/2;dx++){const ix=cx+dx,iz=cz+dz;queue.push([ix,iz,((ix%W+W)%W)+((iz%W+W)%W)*W,Math.hypot((ix+.5)*CELL-x,(iz+.5)*CELL-z)]);}queue.sort((a,b)=>b[3]-a[3]);}}
     uniforms.fieldTime.value=time;uniforms.fieldRider.value.set(x,z);
     const nx=Math.floor(x/CELL),nz=Math.floor(z/CELL);
     if(nx!==cx||nz!==cz){
@@ -234,7 +235,7 @@ export function createMeadowDistance({THREE,scene,canGrow,heightAt,managedAt,low
         if(slots[slot]===ix+','+iz)continue;
         if(jump)sow(ix,iz,slot);else queue.push([ix,iz,slot,Math.hypot((ix+.5)*CELL-x,(iz+.5)*CELL-z)]);
       }
-      if(jump){send(true);return;}
+      if(jump){patient=false;send(true);return;}
       queue.sort((a,b)=>b[3]-a[3]);
     }
     if(!queue.length)return;
@@ -242,6 +243,6 @@ export function createMeadowDistance({THREE,scene,canGrow,heightAt,managedAt,low
     // is complete or after six frames, whichever comes first.
     const until=globalThis.performance.now()+1.4;
     for(let n=0;n<3&&queue.length;n++){const [ix,iz,slot]=queue.pop();sow(ix,iz,slot);sown.push(slot);if(globalThis.performance.now()>=until)break;}
-    if(!queue.length||++waited>=6)send(false);
+    if(!queue.length){send(patient);patient=false;}else if(!patient&&++waited>=6)send(false);
   }};
 }

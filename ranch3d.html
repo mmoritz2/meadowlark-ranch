@@ -791,6 +791,7 @@ import {partitionStaticInstances} from './assets/spatial-instances.js';
 import {tackPieceStats,tackStatTotals,tackRidingPerformance,formatTackStat} from './assets/tack-stats.js?v=tack-stats-1';
 import {configureDragonAppearance,dragonBreathElement,dragonBreathPose,DRAGON_ELEMENTS as ELEM_OF} from './assets/dragon-roster.js?v=dragon-roster-1';
 import {createDragonBreath,firelit} from './assets/dragon-breath.js?v=dragon-family-1';
+import {createSaveReader} from './assets/save-reader.mjs?v=1';
 import {createBreedLibrary} from './assets/breed-models.js?v=horse-realism-20261020a';
 import {createHorseArrival} from './assets/horse-arrival.js?v=horse-arrival-2';
 import {configureNativeCustomization} from './assets/native-horse-customization.js?v=horse-surface-1';
@@ -985,6 +986,8 @@ function addMul(name,fn){(MULS[name]=MULS[name]||[]).push(fn);return fn;}
 function mulOf(name,s,h,ctx){const a=MULS[name];if(!a)return 1;let m=1;for(const f of a){try{const v=f(s,h,ctx);if(typeof v==='number'&&isFinite(v))m*=v;}catch(e){}}return m;}
 const SAVE_ENSURES=[], HORSE_ENSURES=[];
 function runEnsures(s){if(!s)return s;for(const f of SAVE_ENSURES){try{f(s);}catch(e){console.error('ensure',e);}}return s;}
+/* Many watchers look into the ranch in every picture: the text is read once after it changes (assets/save-reader.mjs). On the test page the shared look is frozen, so that whoever tries to change it is found at once. */
+const SAVE_READER=createSaveReader({read:()=>localStorage.getItem(SAVE_KEY),ensure:runEnsures,marks:()=>SAVE_ENSURES.length*1000+HORSE_ENSURES.length,strict:/[?&]qa\b/.test(location.search)});
 const RIDER_DEF_SHIRT='#3d4a6e', RIDER_DEF_PANTS='#cfc6ae';
 function rand8(){return Math.random().toString(36).slice(2,10).toUpperCase().padEnd(8,'X');}
 function ensureCore(s){
@@ -9233,7 +9236,7 @@ function gameInputBlocked(){
  if(insideTick&&inputBlockedInTick!==null)return inputBlockedInTick;
  return inputBlockedInTick=!!G.tackSummon?.ceremony?.active||document.body.classList.contains('se-screen-open')||
   PANEL_IDS.some(id=>{const p=$(id);return p&&p.style.display&&p.style.display!=='none';})||
-  !!document.querySelector('#seMenu.on,#seOv.on,#seChar.on')||
+  ['seMenu','seOv','seChar'].some(id=>$(id)?.classList.contains('on'))||
   ['bigmapWrap','dlg','chatBar'].some(id=>{const p=$(id);return p&&p.style.display&&p.style.display!=='none';});
 }
 
@@ -10430,7 +10433,8 @@ $('eventsBtn').onclick=openEvents;
 $('courseQuit').onclick=()=>cancelCourse();
 
 /* ================= ranch life in 3D: care, shop & breeding ================= */
-function freshSave(){try{return runEnsures(JSON.parse(localStorage.getItem(SAVE_KEY)));}catch(e){return null;}}
+function freshSave(){try{return SAVE_READER.fresh();}catch(e){return null;}}     // one's own copy
+function lookSave(){try{return SAVE_READER.look();}catch(e){return null;}}       // the one all look at: never change it
 function refreshWallet(){
  const s=freshSave();if(!s)return;
  coins=Math.floor(s.coins);gems=s.gems;
@@ -15448,7 +15452,7 @@ function installFeatures(){
   input:{reset:resetGameInput,blocked:gameInputBlocked},
   riding:{releaseAll:releaseAllRidingControls,selectGait:selectRidingGait,shiftGait:shiftRidingGait,brake:on=>ridingInput.brake(on),lock:(reason,on)=>ridingInput.lock(reason,on),state(){const st=ridingInput.state(),mode=RIG.heroMotion?.mode?.replace(/(Left|Right)$/,'');return {...st,dragon:dragonPaces(),sprint:!!touch.spr,speed:player.speed,actual:player.flying?'fly':player.onFoot?'on foot':player.speed<-.05?'reverse':Math.abs(player.speed)<.1?'halt':mode&&mode!=='rest'&&mode!=='stand'?mode:st.requested};}},
   $,toast,hidePanels,openDlg,nameSprite,beep,sChime,sGem,sNeigh,sCoin,
-  save:{KEY:SAVE_KEY,fresh:freshSave,raw:()=>{try{return localStorage.getItem(SAVE_KEY);}catch(e){return null;}},sync:syncSave,ensure(fn){SAVE_ENSURES.push(fn);return fn;},ensureHorse(fn){HORSE_ENSURES.push(fn);return fn;},
+  save:{KEY:SAVE_KEY,fresh:freshSave,look:lookSave,reads:SAVE_READER.count,raw:()=>{try{return localStorage.getItem(SAVE_KEY);}catch(e){return null;}},sync:syncSave,ensure(fn){SAVE_ENSURES.push(fn);return fn;},ensureHorse(fn){HORSE_ENSURES.push(fn);return fn;},
    flag(s,name){s.flags=s.flags||{};if(s.flags[name])return false;s.flags[name]=1;return true;},build:BUILD,boot:BOOT_INFO},
   money:{addCoins,addGems,addKeys,grantGems,payReward,rewardLabel,rewardKind,refreshWallet,statBump,logEarn,isVIP},
   xp:{addXp3D,applyXp,grantStatXp,addSP,passAdd,passAmount,masteryOf,masteryBreed,statCeil,statCap,statNeed,effStats,statBreakdown,ensureStats,trainXp,MAX_LEVEL},

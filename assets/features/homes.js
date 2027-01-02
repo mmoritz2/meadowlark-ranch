@@ -32,7 +32,7 @@ export function install(G){
  /* the board beside the gate, as long as nobody lives there */
  function* saleBoard(h){const row=G.ranch?.RANCHES.find(r=>r.id===h.id),[x,z,turn]=h.sign,b=new parts.Part('for sale');b.at(x,W.groundH(x,z),z,turn);b.box(.11,2.05,.11,'oak',-.62,.85,0);b.box(1.62,.09,.09,'oak',.12,1.72,0);b.beam([-.62,1.35,0],[-.25,1.70,0],.06,.06,'oak');for(const at of[-.22,.62])b.box(.016,.16,.016,'iron',at,1.62,0,null,0);
   b.box(1.12,.68,.05,'cream',.20,1.22,0,null,.012);for(const s of[1,-1]){parts.words(b,'For sale',.92,.26,.20,1.36,s*.029,s>0?0:Math.PI);parts.words(b,(row?.price||0).toLocaleString('en-US')+' coins',.98,.20,.20,1.08,s*.029,s>0?0:Math.PI,'#7a2f1c');}b.solid(.14,2,.14,-.62,0,0);return yield* b.finish();}
- const owned=id=>!!S.fresh()?.ranches?.owned?.includes(id),lives=id=>S.fresh()?.ranches?.home===id;
+ const peek=S.look||S.fresh,owned=id=>!!peek()?.ranches?.owned?.includes(id),lives=id=>peek()?.ranches?.home===id;
 
  /* ---- at the gate: look, buy, move in ---- */
  let card=null,asked=null,learning=null;const getCard=()=>card?Promise.resolve(card):learning||=import('../shadow-clock/card.js?v=old-mine-1').then(c=>card=c.createCard({G,onAct:act})).catch(()=>{learning=null;return null;});
