@@ -10,7 +10,7 @@ import * as kept from '../assets/kept-dates.mjs';
 const html=fs.readFileSync(new URL('../ranch3d.html',import.meta.url),'utf8');
 const cut=(a,b,from=0)=>{const i=html.indexOf(a,from),j=html.indexOf(b,i+a.length);if(i<0||j<0)throw Error('ranch3d.html no longer holds: '+(i<0?a:b));return html.slice(i,j);};
 const code=[
- cut('const SAVE_ENSURES=[]','function rand8()').replace('const RIDER_DEF_SHIRT','const _x'),
+ cut('const SAVE_ENSURES=[]','function rand8()').replace(/const SAVE_READER=.*\n/,'').replace('const RIDER_DEF_SHIRT','const _x'),
  'SAVE_ENSURES.push(s=>{s.items=s.items||{};s.stats=s.stats||{};s.flags=s.flags||{};s.inbox=s.inbox||[];s.doors=s.doors||{};});',
  cut('SAVE_ENSURES.push(ensureCore','HORSE_ENSURES.push').replace('push(ensureCore,','push('),
  cut('const CALENDAR=[','function passRewardLabel('),

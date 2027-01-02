@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {createSaveReader} from '../assets/save-reader.mjs';
 
 // Run the actual rank table and claim function against the actual core JSON
 // save/readback functions and reward registry. Browser output and localStorage
@@ -10,7 +11,7 @@ const read=name=>fs.readFileSync(new URL('../'+name,import.meta.url),'utf8');
 const core=read('ranch3d.html'),pvp=read('assets/features/events-pvp.js');
 function section(text,a,b){const i=text.indexOf(a),j=text.indexOf(b,i);assert(i>=0&&j>i,a);return text.slice(i,j);}
 const saveSource=section(core,'function syncSave(fn){','function addCoins(');
-const freshSource=core.split('\n').find(line=>line.startsWith('function freshSave(){'));assert(freshSource);
+const freshSource=core.split('\n').find(line=>line.startsWith('function freshSave(){'))+'\n';assert(freshSource.length>9);
 const ensureSource=core.split('\n').find(line=>line.startsWith('function runEnsures(s){'));assert(ensureSource);
 const rewards=section(core,'const REWARD_KINDS={};','function isoWeekKey(');
 const gems=core.split('\n').find(line=>line.startsWith('function grantGems(s,n){'));assert(gems);
@@ -47,6 +48,8 @@ function fixture(initial=seed()){
  };
  const ctx=vm.createContext({G,Date,Math,localStorage,SAVE_KEY:'rank-claim-test',save:{},SAVE_ENSURES:[],STAT_KEYS:['speed','stamina','jump','accel','agility'],
   mulOf:()=>1,toast:message=>trace.notices.push(String(message)),console:{error:(...args)=>trace.errors.push(args.map(String))}});
+ // The reader of the page itself, so that a claim is also seen through what it keeps.
+ ctx.SAVE_READER=createSaveReader({read:()=>localStorage.getItem('rank-claim-test'),ensure:s=>ctx.runEnsures(s),marks:()=>ctx.SAVE_ENSURES.length});
  vm.runInContext(ensureSource+saveSource+freshSource+gems+earning+gearSource+rewards+rankSource+rankEnsure+claimSource,ctx);
  G.save.sync=ctx.syncSave;
  G.save.fresh=()=>{if(sinceWrite&&freshMode==='throws')throw Error('caller readback failed');return ctx.freshSave();};
