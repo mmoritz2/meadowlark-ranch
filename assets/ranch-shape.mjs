@@ -284,7 +284,7 @@ export const RANCH=obj({
  skyIsles:obj({up:int(999),seen:map(one(SKY_ISLES.map(i=>i.id)),yes),feathers:map(one(SKY_FEATHERS.map(f=>f.id)),yes),mare:yes}),        // the islands above the clouds: how often, which ones, which feathers (sky-isles/plan.mjs)
  moonLamp:obj({seen:yes,lit:yes,mare:yes}),        // the old lamp on the meadow: read, lit, and whether she came (moon-lamp/plan.mjs)
  guests:obj({m:map(one(['1','2','3','4','5','6','7','8','9','10','11','12']),obj({d:int(10),l:day,got:yes})),w:month}), // the guests of the inn: horseshoes, the day of the last one, who stayed (guests/plan.mjs)
- party:obj({n:int(999),c:one(PARTY_COLOURS.map(c=>c.id)),e:yes,g:list(one([...PARTY_GUESTS]),5),won:map(one([...PARTY_GAMES]),int(999)),day,did:list(one([...PARTY_GAMES,'photo']),5),hide:int(999)}), // parties on the Lantern Meadow: who was asked last, games won, the presents of a day (party/plan.mjs)
+ party:obj({n:int(999),c:one(PARTY_COLOURS.map(c=>c.id)),e:yes,g:set(one([...PARTY_GUESTS]),5),won:map(one([...PARTY_GAMES]),int(999)),day,did:set(one([...PARTY_GAMES,'photo']),5),hide:int(999)}), // parties on the Lantern Meadow: who was asked last, games won, the presents of a day (party/plan.mjs)
  fair:obj({v:int(1),best:obj({shoes:int(15),rings:int(24),ducks:int(60),pony:int(15)}),prize:int(1)}),        // the little fair: the best round at each stall and the hat (fair/plan.mjs)
  goldBowl:obj({read:yes,lake:yes,hill:yes,keep:yes,arch:yes,snow:yes,mill:yes,whole:yes,mare:yes}),        // the black bowl: the note, its six pieces, mended, and whether Goldseam came (gold-bowl/plan.mjs)
  skies:obj({mare:yes,stallion:yes,dusk:yes,dawn:yes,met:yes}),        // the mare of the evening and the stallion of the morning (two-skies/plan.mjs)
